@@ -37,6 +37,8 @@ Run after the main scripts. Each is self-contained and requires `outdoor_final.R
 | `S05_trajectory_support.R` | Sensitivity of lifetime trajectories to truncating sparse oldest-age tails |
 | `S06_exposure_windows.R` | Reported-day vs calendar-day windows × all-flagged outcome exclusion → **Table S9.2** |
 | `S07_calibration_cv.R` | Sensor-grouped 5-fold cross-validation of the calibration models → **Table S3.2** |
+| `S08_calibration_age_anova.R` | **New (Nov 2026), not in the submitted paper.** Does a U.S. calibration (EPA ~ PurpleAir + RH) need to account for sensor age? Nested-model ANOVA, coefficients by age, sensor-held-out error by age for five calibration strategies, residual variance decomposition |
+| `S09_seasonality_vs_aging.R` | **New (Nov 2026), not in the submitted paper.** Tests whether the one-year oscillation in the age curves is the seasonal cycle aliased onto sensor age: install-month clustering, season-adjusted age curves, phase test by install season, age trends with month-of-year effects |
 
 ## `data_prep/` — upstream data assembly
 

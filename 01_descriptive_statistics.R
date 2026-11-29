@@ -1025,6 +1025,12 @@ cat("  CSV:       /Users/priyanka/Downloads/PurpleAir_EPA/exemplar_unit_pm_summa
 cat("  CSV:       /Users/priyanka/Downloads/PurpleAir_EPA/exemplar_unit_pm_summary_by_urban_rural.csv (if urban_rural available)\n")
 
 # ---- source chunk #25 (Rmd lines 7315-7623) ------------------------
+# [fix Nov 2026] free large objects left by the previous section. In the notebook each
+# section ran in its own session; run back to back they exhausted memory (killed at 124 GB).
+local({ big <- Filter(function(n) object.size(get(n, envir = globalenv())) > 2e9, ls(globalenv()))
+  if (length(big)) { cat("Freeing before next section:", paste(big, collapse = ", "), "\n"); rm(list = big, envir = globalenv()) }
+  invisible(gc()) })
+
 
 # ============================================================
 # TABLE S1 + TABLE S2 + MANUSCRIPT NUMBERS
@@ -1335,6 +1341,12 @@ cat("Paste-ready text:\n\n")
 cat(paste_ready, "\n")
 
 # ---- source chunk #26 (Rmd lines 7626-8539) ------------------------
+# [fix Nov 2026] free large objects left by the previous section. In the notebook each
+# section ran in its own session; run back to back they exhausted memory (killed at 124 GB).
+local({ big <- Filter(function(n) object.size(get(n, envir = globalenv())) > 2e9, ls(globalenv()))
+  if (length(big)) { cat("Freeing before next section:", paste(big, collapse = ", "), "\n"); rm(list = big, envir = globalenv()) }
+  invisible(gc()) })
+
 
 # ============================================================
 # MEMORY-SAFE FULL-DATA SUMMARY + CORRELATION + PLOTTING
@@ -2250,6 +2262,12 @@ say("Done.")
 say("Wrote outputs to: ", OUTDIR)
 
 # ---- source chunk #27 (Rmd lines 8542-9219) ------------------------
+# [fix Nov 2026] free large objects left by the previous section. In the notebook each
+# section ran in its own session; run back to back they exhausted memory (killed at 124 GB).
+local({ big <- Filter(function(n) object.size(get(n, envir = globalenv())) > 2e9, ls(globalenv()))
+  if (length(big)) { cat("Freeing before next section:", paste(big, collapse = ", "), "\n"); rm(list = big, envir = globalenv()) }
+  invisible(gc()) })
+
 
 # ============================================================
 # MEMORY-EFFICIENT STAND-ALONE REPLACEMENT
@@ -2929,6 +2947,12 @@ gc()
 say("Done. Figures saved to: ", OUTDIR)
 
 # ---- source chunk #28 (Rmd lines 9222-9987) ------------------------
+# [fix Nov 2026] free large objects left by the previous section. In the notebook each
+# section ran in its own session; run back to back they exhausted memory (killed at 124 GB).
+local({ big <- Filter(function(n) object.size(get(n, envir = globalenv())) > 2e9, ls(globalenv()))
+  if (length(big)) { cat("Freeing before next section:", paste(big, collapse = ", "), "\n"); rm(list = big, envir = globalenv()) }
+  invisible(gc()) })
+
 
 # ============================================================
 # SENSOR DISTRIBUTIONS, METRIC 3 THRESHOLDS, AND DEPLOYMENT TIMELINES

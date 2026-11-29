@@ -32,6 +32,16 @@
 # OUTPUT: wildfire_stratification/ CSVs + Word table
 # ============================================================
 
+# [fix Nov 2026] data.table >= 1.18 changed frollapply(): for a series shorter than the
+# window it now returns n-1 values instead of one NA per input value, which breaks
+# by-station assignment. This wrapper restores the earlier behaviour and checks length.
+frollapply_safe <- function(x, n, FUN, ..., align = "right") {
+  if (length(x) < n) return(rep(NA_real_, length(x)))
+  r <- as.numeric(data.table::frollapply(x, n, FUN, ..., align = align))
+  stopifnot(length(r) == length(x))
+  r
+}
+
 suppressPackageStartupMessages({
   library(data.table)
   library(fixest)
@@ -174,7 +184,7 @@ roll_stats <- function(d) {
   # past window = the 7 calendar days before today (excluding today)
   burden <- shift(frollsum(d$excess, PAST_WINDOW, align = "right", na.rm = TRUE), 1L)
   spike_raw <- shift(
-    frollapply(d$pm_day, PAST_WINDOW,
+    frollapply_safe(d$pm_day, PAST_WINDOW,
                function(z) if (all(is.na(z))) NA_real_ else max(z, na.rm = TRUE),
                align = "right"), 1L)
   spike <- pmax(spike_raw - BURDEN_THRESHOLD, 0)

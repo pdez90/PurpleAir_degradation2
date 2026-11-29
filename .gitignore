@@ -14,3 +14,6 @@
 .Renviron
 .secrets/
 service-account*.json
+
+# run logs and step markers written by run_pipeline.sh
+logs/

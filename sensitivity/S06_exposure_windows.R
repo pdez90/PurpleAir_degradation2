@@ -24,6 +24,16 @@
 # OUTPUT: exposure_window_sensitivity/ CSV + Word table
 # ============================================================
 
+# [fix Nov 2026] data.table >= 1.18 changed frollapply(): for a series shorter than the
+# window it now returns n-1 values instead of one NA per input value, which breaks
+# by-station assignment. This wrapper restores the earlier behaviour and checks length.
+frollapply_safe <- function(x, n, FUN, ..., align = "right") {
+  if (length(x) < n) return(rep(NA_real_, length(x)))
+  r <- as.numeric(data.table::frollapply(x, n, FUN, ..., align = align))
+  stopifnot(length(r) == length(x))
+  r
+}
+
 suppressPackageStartupMessages({
   library(data.table)
   library(fixest)
@@ -134,7 +144,7 @@ for (pw in WINDOWS) {
   daily[, paste0("burden_cal_", pw) :=
           shift(frollsum(excess, pw, align = "right", na.rm = TRUE), 1L), by = station]
   daily[, paste0("spike_cal_", pw) := {
-    s <- shift(frollapply(pm_day, pw,
+    s <- shift(frollapply_safe(pm_day, pw,
           function(z) if (all(is.na(z))) NA_real_ else max(z, na.rm = TRUE),
           align = "right"), 1L)
     pmax(s - THR, 0) }, by = station]
@@ -154,7 +164,7 @@ for (pw in WINDOWS) {
   obsd[, paste0("burden_row_", pw) :=
          shift(frollsum(excess, pw, align = "right", na.rm = TRUE), 1L), by = station]
   obsd[, paste0("spike_row_", pw) := {
-    s <- shift(frollapply(pm_day, pw, max, na.rm = TRUE, align = "right"), 1L)
+    s <- shift(frollapply_safe(pm_day, pw, max, na.rm = TRUE, align = "right"), 1L)
     pmax(s - THR, 0) }, by = station]
 }
 obsd[, fut_abs_row := shift(frollmean(absdiff_day, FUTURE_WINDOW, align = "left"), -1L), by = station]

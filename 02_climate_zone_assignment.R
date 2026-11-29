@@ -40,8 +40,8 @@ suppressPackageStartupMessages({
 # ------------------------------------------------------------
 # 0) PATHS
 # ------------------------------------------------------------
-tif_path    <- "/Users/priyanka/Downloads/koppen_geiger_tif/1991_2020/koppen_geiger_0p00833333.tif"
-legend_path <- "/Users/priyanka/Downloads/koppen_geiger_tif/legend.txt"
+tif_path    <- "/Users/priyanka/Downloads/PA_EPA/koppen_geiger_tif/1991_2020/koppen_geiger_0p00833333.tif"
+legend_path <- "/Users/priyanka/Downloads/PA_EPA/koppen_geiger_tif/legend.txt"
 
 out_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
 out_station_month_csv <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_month_koppen.csv"
@@ -593,6 +593,20 @@ plot_dt_pct[, koppen_code := factor(koppen_code, levels = global_order)]
 # ------------------------------------------------------------
 # COLOR PALETTE (USE SAME AS MAP)
 # ------------------------------------------------------------
+# [fix Nov 2026] palette defined here; in the notebook it was left over from an
+# earlier session (it is defined again, identically, in the map section below).
+koppen_colors <- c(
+  Af  = "#006d2c", Am  = "#31a354", Aw  = "#74c476",
+  BWh = "#8c2d04", BWk = "#d94801", BSh = "#f16913", BSk = "#fdae6b",
+  Csa = "#08519c", Csb = "#3182bd", Csc = "#6baed6",
+  Cwa = "#2171b5", Cwb = "#4292c6", Cwc = "#9ecae1",
+  Cfa = "#084594", Cfb = "#4a90d9", Cfc = "#bdd7e7",
+  Dsa = "#54278f", Dsb = "#756bb1", Dsc = "#9e9ac8", Dsd = "#cbc9e2",
+  Dwa = "#6a51a3", Dwb = "#807dba", Dwc = "#9e9ac8", Dwd = "#dadaeb",
+  Dfa = "#88419d", Dfb = "#8c6bb1", Dfc = "#bcbddc", Dfd = "#efedf5",
+  ET  = "#969696", EF  = "#d9d9d9"
+)
+
 # assumes koppen_colors already exists earlier in your script
 
 # ensure palette matches only present levels
@@ -720,8 +734,8 @@ koppen_colors <- c(
 # ------------------------------------------------------------
 # 0) PATHS
 # ------------------------------------------------------------
-tif_path <- "/Users/priyanka/Downloads/koppen_geiger_tif/1991_2020/koppen_geiger_0p00833333.tif"
-legend_path <- "/Users/priyanka/Downloads/koppen_geiger_tif/legend.txt"
+tif_path <- "/Users/priyanka/Downloads/PA_EPA/koppen_geiger_tif/1991_2020/koppen_geiger_0p00833333.tif"
+legend_path <- "/Users/priyanka/Downloads/PA_EPA/koppen_geiger_tif/legend.txt"
 out_png <- "/Users/priyanka/Downloads/PurpleAir_EPA/fig_climate_zones_study_regions.png"
 
 # ------------------------------------------------------------

@@ -2177,6 +2177,12 @@ cat("\nWord-ready high-PM degradation tables saved to:\n")
 cat(TABLE_DIR, "\n")
 
 # ---- source chunk #33 (Rmd lines 17399-18951) ------------------------
+# [fix Nov 2026] free large objects left by the previous section. In the notebook each
+# section ran in its own session; run back to back they exhausted memory (killed at 124 GB).
+local({ big <- Filter(function(n) object.size(get(n, envir = globalenv())) > 2e9, ls(globalenv()))
+  if (length(big)) { cat("Freeing before next section:", paste(big, collapse = ", "), "\n"); rm(list = big, envir = globalenv()) }
+  invisible(gc()) })
+
 
 # ============================================================
 # COMBINED SENSOR LIFECYCLE + HIGH-PM FUTURE DEGRADATION ANALYSIS
@@ -2396,6 +2402,13 @@ make_daily_dataset <- function(infile, require_climate = FALSE) {
 
   outdoor[, station := as.character(station)]
 
+  # [fix Nov 2026] drop columns this analysis does not use BEFORE the row filter below.
+  # Filtering the full-width 447-million-row table made a second full copy and the
+  # process was killed for memory. Same rows and values; only unused columns removed.
+  drop_cols <- setdiff(names(outdoor), needed)
+  if (length(drop_cols) > 0) outdoor[, (drop_cols) := NULL]
+  rm(drop_cols); gc()
+
   if (require_climate) {
     outdoor <- outdoor[station %in% single_zone$station]
     say("Rows after single-zone restriction: ", format(nrow(outdoor), big.mark = ","))
@@ -2595,6 +2608,16 @@ add_future_outcomes <- function(daily) {
   daily[]
 }
 
+# [fix Nov 2026] data.table >= 1.18 changed frollapply(): for a series shorter than the
+# window it now returns n-1 values instead of one NA per input value, which breaks
+# by-station assignment. This wrapper restores the earlier behaviour and checks length.
+frollapply_safe <- function(x, n, FUN, ..., align = "right") {
+  if (length(x) < n) return(rep(NA_real_, length(x)))
+  r <- as.numeric(data.table::frollapply(x, n, FUN, ..., align = align))
+  stopifnot(length(r) == length(x))
+  r
+}
+
 make_exposure_dt <- function(base_daily, thr, pw, analysis_group, group_var) {
   dd <- copy(base_daily)
 
@@ -2627,7 +2650,7 @@ make_exposure_dt <- function(base_daily, thr, pw, analysis_group, group_var) {
 
   dd[, past_excess_pm_mean := fifelse(past_obs_n > 0, past_excess_pm_sum / past_obs_n, NA_real_)]
 
-  dd[, past_max_pm := frollapply(
+  dd[, past_max_pm := frollapply_safe(
     shift(pm_max, n = 1L, type = "lag"),
     n = pw,
     FUN = max,
@@ -2856,7 +2879,9 @@ fit_one_model_set <- function(dt_fit, outcome_key, outcome_var, outcome_label) {
       }
     }
 
-    saveRDS(
+    # [fix Nov 2026] each fitted model is ~13 GB on disk and is never read back; saving all of
+    # them filled the disk (63 files, 385 GB). Off unless SAVE_MODEL_OBJECTS is set to TRUE.
+    if (isTRUE(get0("SAVE_MODEL_OBJECTS", ifnotfound = FALSE))) { saveRDS(
       fit,
       file.path(
         MODELDIR,
@@ -2870,7 +2895,7 @@ fit_one_model_set <- function(dt_fit, outcome_key, outcome_var, outcome_label) {
           ".rds"
         )
       )
-    )
+    ) }
 
     rm(fit)
     gc()

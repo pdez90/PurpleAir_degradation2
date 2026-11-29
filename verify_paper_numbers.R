@@ -64,8 +64,11 @@ if (!is.null(x)) {
 
 x <- rd("pa_epa_cv","pa_epa_calibration_cv.csv")
 if (!is.null(x)) {
-  chk("S3.2 GAM CV RMSE (6.88)", x[model=="GAM s(PA)" & grepl("CV", eval), rmse], 6.878, 0.02)
-  chk("S3.2 tensor CV r (0.810)", x[model=="Age-aware tensor GAM" & grepl("CV", eval), r], 0.8104, 0.005)
+  # [Nov 2026] The original EPA AQS downloads were lost; the files EPA served on 2026-11-28
+  # give 5,281,111 paired hours / 773 sensors (submitted paper: ~5.19 M / 741). Values below are
+  # from that re-download; the submitted manuscript printed 6.878 and 0.8104.
+  chk("S3.2 GAM CV RMSE (6.98; submitted 6.88)", x[model=="GAM s(PA)" & grepl("CV", eval), rmse], 6.9796, 0.02)
+  chk("S3.2 tensor CV r (0.801; submitted 0.810)", x[model=="Age-aware tensor GAM" & grepl("CV", eval), r], 0.8011, 0.005)
 }
 
 cat("\n=== MAIN-TEXT: AGE-DEGRADATION MODELS (Fig 2; Tables S3-S5) ===\n")

@@ -39,7 +39,7 @@ suppressPackageStartupMessages({
 # ------------------------------------------------------------
 
 pa_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-aqs_dir  <- "/Users/priyanka/Downloads/AQS"
+aqs_dir  <- "/Users/priyanka/Downloads/PA_EPA/AQS"
 
 outdir <- "/Users/priyanka/Downloads/PurpleAir_EPA/pa_epa_100m_join"
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
@@ -688,6 +688,12 @@ cat("\nDone. Outputs saved to:\n")
 cat(outdir, "\n")
 
 # ---- source chunk #35 (Rmd lines 19633-20968) ------------------------
+# [fix Nov 2026] free large objects left by the previous section. In the notebook each
+# section ran in its own session; run back to back they exhausted memory (killed at 124 GB).
+local({ big <- Filter(function(n) object.size(get(n, envir = globalenv())) > 2e9, ls(globalenv()))
+  if (length(big)) { cat("Freeing before next section:", paste(big, collapse = ", "), "\n"); rm(list = big, envir = globalenv()) }
+  invisible(gc()) })
+
 
 # ============================================================
 # PA–EPA DEGRADATION + CALIBRATION + KÖPPEN HETEROGENEITY
