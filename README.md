@@ -39,6 +39,8 @@ Run after the main scripts. Each is self-contained and requires `outdoor_final.R
 | `S07_calibration_cv.R` | Sensor-grouped 5-fold cross-validation of the calibration models → **Table S3.2** |
 | `S08_calibration_age_anova.R` | **New (Nov 2026), not in the submitted paper.** Does a U.S. calibration (EPA ~ PurpleAir + RH) need to account for sensor age? Nested-model ANOVA, coefficients by age, sensor-held-out error by age for five calibration strategies, residual variance decomposition |
 | `S09_seasonality_vs_aging.R` | **New (Nov 2026), not in the submitted paper.** Tests whether the one-year oscillation in the age curves is the seasonal cycle aliased onto sensor age: install-month clustering, season-adjusted age curves, phase test by install season, age trends with month-of-year effects |
+| `S10_season_adjusted_trends.R` | **New (Nov 2026).** Age trends with and without month-of-year effects for all six metrics (channel and reference-product) by region, climate zone and region x climate; 30-day age curves raw, month-adjusted and as a 12-month centred mean |
+| `S11_calibration_age_stress_tests.R` | **New (Nov 2026).** Stress tests of the calibration-by-age result: composition of each age group, clustered CIs, leave-one-out, calendar-year and within-sensor controls, fixed panel |
 
 ## `data_prep/` — upstream data assembly
 
