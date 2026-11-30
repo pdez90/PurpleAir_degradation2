@@ -55,54 +55,62 @@ METRIC_LAB <- c(abs = "|A-B| (ug/m3)", pct = "Relative channel divergence", flag
 # ------------------------------------------------------------
 # 1) LOAD ONCE, BUILD STATION x 24-h AGE-BIN SUMMARIES PER METRIC
 # ------------------------------------------------------------
-say("Loading: ", global_rdata)
-e <- new.env(parent = emptyenv()); load(global_rdata, envir = e)
-dt <- if (exists("outdoor", envir = e)) get("outdoor", envir = e) else get("outdoor_final", envir = e)
-rm(e); setDT(dt)
-keep <- intersect(c("station", "region", "datetime_utc", a_col, b_col, geos_col, pa_t, pa_rh, era_t, era_rh), names(dt))
-drop <- setdiff(names(dt), keep); if (length(drop)) dt[, (drop) := NULL]
-setnames(dt, c(a_col, b_col), c("a", "b"))
-for (p in list(c(geos_col, "geos"), c(pa_t, "pt"), c(pa_rh, "prh"), c(era_t, "et"), c(era_rh, "erh")))
-  if (p[1] %in% names(dt)) setnames(dt, p[1], p[2]) else dt[, (p[2]) := NA_real_]
-dt[, `:=`(station = as.character(station), region = as.character(region),
-          ts = as.POSIXct(datetime_utc, tz = "UTC"))]
-dt[, datetime_utc := NULL]
-dt <- dt[!is.na(station) & !is.na(region) & !is.na(ts)]
-setkey(dt, station, ts)
-say("Hourly rows: ", format(nrow(dt), big.mark = ","))
+cache_file <- file.path(outdir, "station_bin_cache_DO_NOT_SHARE.rds")   # sensor-level; stays on the analysis machine
+if (file.exists(cache_file) && !identical(Sys.getenv("S10_REBUILD"), "1")) {
+  say("Using cached station-bin summaries: ", cache_file, "  (set S10_REBUILD=1 to rebuild)")
+  SB <- readRDS(cache_file)
+} else {
+  say("Loading: ", global_rdata)
+  e <- new.env(parent = emptyenv()); load(global_rdata, envir = e)
+  dt <- if (exists("outdoor", envir = e)) get("outdoor", envir = e) else get("outdoor_final", envir = e)
+  rm(e); setDT(dt)
+  keep <- intersect(c("station", "region", "datetime_utc", a_col, b_col, geos_col, pa_t, pa_rh, era_t, era_rh), names(dt))
+  drop <- setdiff(names(dt), keep); if (length(drop)) dt[, (drop) := NULL]
+  setnames(dt, c(a_col, b_col), c("a", "b"))
+  for (p in list(c(geos_col, "geos"), c(pa_t, "pt"), c(pa_rh, "prh"), c(era_t, "et"), c(era_rh, "erh")))
+    if (p[1] %in% names(dt)) setnames(dt, p[1], p[2]) else dt[, (p[2]) := NA_real_]
+  dt[, `:=`(station = as.character(station), region = as.character(region),
+            ts = as.POSIXct(datetime_utc, tz = "UTC"))]
+  dt[, datetime_utc := NULL]
+  dt <- dt[!is.na(station) & !is.na(region) & !is.na(ts)]
+  setkey(dt, station, ts)
+  say("Hourly rows: ", format(nrow(dt), big.mark = ","))
 
-bins_from <- function(d, value_expr, flag = FALSE) {
-  # d: hourly rows already restricted to valid observations for this metric; keyed station, ts
-  d[, first_ts := ts[1L], by = station]
-  d[, op_bin := floor(as.numeric(difftime(ts, first_ts, units = "hours")) / BIN_W) * BIN_W]
-  out <- d[op_bin >= 0, c(list(n_obs = .N, y = mean(eval(value_expr), na.rm = TRUE), cal_month = month(ts[1L])),
-                          if (flag) list(n_flag = sum(flagged)) else NULL),
-           by = .(station, region, op_bin)]
-  out[is.finite(y)]
+  bins_from <- function(d, value_expr, flag = FALSE) {
+    # d: hourly rows already restricted to valid observations for this metric; keyed station, ts
+    d[, first_ts := ts[1L], by = station]
+    d[, op_bin := floor(as.numeric(difftime(ts, first_ts, units = "hours")) / BIN_W) * BIN_W]
+    out <- d[op_bin >= 0, c(list(n_obs = .N, y = mean(eval(value_expr), na.rm = TRUE), cal_month = month(ts[1L])),
+                            if (flag) list(n_flag = sum(flagged)) else NULL),
+             by = .(station, region, op_bin)]
+    out[is.finite(y)]
+  }
+
+  SB <- list()
+  say("Channel metrics (as in script 03)")
+  d <- dt[is.finite(a) & is.finite(b) & a >= 0 & b >= 0 & a <= PM_MAX & b <= PM_MAX, .(station, region, ts, a, b)]
+  d[, `:=`(absd = abs(a - b), pctd = fifelse((a + b) > 0, 2 * abs(a - b) / (a + b), NA_real_))]
+  thr <- d[is.finite(pctd), .(thr85 = quantile(pctd, 0.85, na.rm = TRUE, type = 7)), by = station]
+  d <- thr[d, on = "station"]; setkey(d, station, ts)
+  d[, flagged := as.integer(absd > 5 & pctd > thr85)]; d[is.na(flagged), flagged := 0L]
+  SB$abs  <- bins_from(d, quote(absd))
+  SB$pct  <- bins_from(d, quote(pctd))
+  SB$flag <- bins_from(d, quote(flagged), flag = TRUE)
+  rm(d, thr); gc()
+
+  ref_metric <- function(pa_expr, ref_col, nm) {
+    say("Reference metric: ", nm, " (as in script 04)")
+    d <- dt[, .(station, region, ts, pa = eval(pa_expr), ref = as.numeric(get(ref_col)))]
+    d <- d[is.finite(pa) & is.finite(ref)]; d[, div := pa - ref]; setkey(d, station, ts)
+    r <- bins_from(d, quote(div)); rm(d); gc(); r
+  }
+  SB$pm_geos <- ref_metric(quote((as.numeric(a) + as.numeric(b)) / 2), "geos", "pm_geos")
+  SB$t_era5  <- ref_metric(quote(as.numeric(pt)),  "et",  "t_era5")
+  SB$rh_era5 <- ref_metric(quote(as.numeric(prh)), "erh", "rh_era5")
+  rm(dt); gc()
+
+  saveRDS(SB, cache_file)
 }
-
-SB <- list()
-say("Channel metrics (as in script 03)")
-d <- dt[is.finite(a) & is.finite(b) & a >= 0 & b >= 0 & a <= PM_MAX & b <= PM_MAX, .(station, region, ts, a, b)]
-d[, `:=`(absd = abs(a - b), pctd = fifelse((a + b) > 0, 2 * abs(a - b) / (a + b), NA_real_))]
-thr <- d[is.finite(pctd), .(thr85 = quantile(pctd, 0.85, na.rm = TRUE, type = 7)), by = station]
-d <- thr[d, on = "station"]; setkey(d, station, ts)
-d[, flagged := as.integer(absd > 5 & pctd > thr85)]; d[is.na(flagged), flagged := 0L]
-SB$abs  <- bins_from(d, quote(absd))
-SB$pct  <- bins_from(d, quote(pctd))
-SB$flag <- bins_from(d, quote(flagged), flag = TRUE)
-rm(d, thr); gc()
-
-ref_metric <- function(pa_expr, ref_col, nm) {
-  say("Reference metric: ", nm, " (as in script 04)")
-  d <- dt[, .(station, region, ts, pa = eval(pa_expr), ref = as.numeric(get(ref_col)))]
-  d <- d[is.finite(pa) & is.finite(ref)]; d[, div := pa - ref]; setkey(d, station, ts)
-  r <- bins_from(d, quote(div)); rm(d); gc(); r
-}
-SB$pm_geos <- ref_metric(quote((as.numeric(a) + as.numeric(b)) / 2), "geos", "pm_geos")
-SB$t_era5  <- ref_metric(quote(as.numeric(pt)),  "et",  "t_era5")
-SB$rh_era5 <- ref_metric(quote(as.numeric(prh)), "erh", "rh_era5")
-rm(dt); gc()
 
 # climate zone per sensor (single-zone sensors only)
 kz <- fread(change_file); kz[, station := as.character(station)]
@@ -167,14 +175,14 @@ trend_pair <- function(d, metric, gtype, gname, rc = FALSE) {
 # ------------------------------------------------------------
 # 3) CURVES: raw, month-adjusted, 12-month centred moving average
 # ------------------------------------------------------------
-ma12 <- function(age_m, y) {
-  full <- data.table(age_m = seq(min(age_m), max(age_m)))[data.table(age_m, y), on = "age_m", y := i.y]
-  v <- full$y; n <- length(v); out <- rep(NA_real_, n)
+ma12 <- function(am, yy) {
+  # 2x12 centred moving average on the complete monthly grid; NA wherever the 13-month window has a gap
+  grid_m <- seq(min(am), max(am)); v <- yy[match(grid_m, am)]; n <- length(v); out <- rep(NA_real_, n)
   if (n >= 13) for (i in 7:(n - 6)) {
     win <- v[(i - 6):(i + 6)]
     if (all(is.finite(win))) out[i] <- (0.5 * win[1] + sum(win[2:12]) + 0.5 * win[13]) / 12
   }
-  full[, ma := out][data.table(age_m), on = "age_m", ma]
+  out[match(am, grid_m)]
 }
 harm_amp <- function(age_years, y) {
   ok <- is.finite(y) & age_years >= 1 / 12

@@ -17,3 +17,6 @@ service-account*.json
 
 # run logs and step markers written by run_pipeline.sh
 logs/
+
+# sensor-level caches never leave the analysis machine
+*DO_NOT_SHARE*
