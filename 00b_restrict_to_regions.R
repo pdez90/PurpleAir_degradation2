@@ -118,7 +118,44 @@ if (!file.exists(keep_all)) { say("Keeping the unfiltered file as ", basename(ke
 outdoor_final <- outdoor_final[as.character(station) %in% keep]
 say(sprintf("Rows %s -> %s | sensors %s -> %s", format(n0, big.mark = ","), format(nrow(outdoor_final), big.mark = ","),
             format(s0, big.mark = ","), format(uniqueN(outdoor_final$station), big.mark = ",")))
-print(outdoor_final[, .(rows = .N, sensors = uniqueN(station)), keyby = region])
-fwrite(outdoor_final[, .(rows = .N, sensors = uniqueN(station)), keyby = region], file.path(outdir, "analytic_dataset_after_restriction.csv"))
+
+# ---- one region per sensor ----                                   [fix 30 Nov 2026]
+# The region label on each row comes from the download box. A few sensors have rows
+# under two labels, which counts them in two regions. Every sensor now gets the one
+# region of its location, and hours that were downloaded twice are kept once.
+st_chr <- as.character(outdoor_final$station)
+loc_region <- loc$region[match(st_chr, loc$station)]
+row_region <- as.character(outdoor_final$region)
+stopifnot(!anyNA(loc_region))
+lab <- unique(data.table(station = st_chr, row_region = row_region, loc_region = loc_region))
+multi <- lab[, .N, by = station][N > 1, station]
+say("Sensors with rows under more than one region label: ", length(multi))
+say("Sensors whose row label differs from the region of their location: ", lab[row_region != loc_region, uniqueN(station)])
+n_dup <- 0L
+if (length(multi)) {
+  idx <- which(st_chr %in% multi)
+  sub <- data.table(i = idx, station = st_chr[idx], ts = outdoor_final$datetime_utc[idx], other = row_region[idx] != loc_region[idx])
+  setorder(sub, station, ts, other)                      # the row labelled with the sensor's own region comes first
+  drop_i <- sub[duplicated(sub, by = c("station", "ts")), i]
+  n_dup <- length(drop_i)
+  detail <- sub[, .(rows = .N, first = min(ts), last = max(ts)), by = .(station, row_label_differs_from_location = other)]
+  detail[, loc_region := loc$region[match(station, loc$station)]]
+  fwrite(detail, file.path(outdir, "two_label_sensors_DO_NOT_SHARE.csv"))
+  cat("\nROWS OF TWO-LABEL SENSORS, BY ROW LABEL AND LOCATION REGION\n")
+  print(data.table(row_region = row_region[idx], loc_region = loc_region[idx])[, .(rows = .N, sensors = uniqueN(st_chr[idx][.I])), keyby = .(loc_region, row_region)])
+  say("Hours present twice for the same sensor (second copy removed): ", format(n_dup, big.mark = ","))
+  rm(sub)
+}
+if (is.factor(outdoor_final$region)) outdoor_final[, region := factor(loc_region, levels = union(levels(region), unique(loc_region)))] else outdoor_final[, region := loc_region]
+if (n_dup) outdoor_final <- outdoor_final[-drop_i]
+rm(st_chr, loc_region, row_region, lab); gc()
+chk <- outdoor_final[, .(n_regions = uniqueN(region)), by = station]
+stopifnot(all(chk$n_regions == 1L), nrow(chk) == length(intersect(keep, as.character(chk$station))))
+by_reg <- outdoor_final[, .(rows = .N, sensors = uniqueN(station)), keyby = region]
+stopifnot(sum(by_reg$sensors) == uniqueN(outdoor_final$station))
+say(sprintf("After one-region-per-sensor: %s rows, %s sensors; regional sensor counts add up to the total",
+            format(nrow(outdoor_final), big.mark = ","), format(sum(by_reg$sensors), big.mark = ",")))
+print(by_reg)
+fwrite(by_reg, file.path(outdir, "analytic_dataset_after_restriction.csv"))
 say("Saving ", final); save(outdoor_final, file = final)
 say("Done. Rerun every later script (02, 01, 03-09, S01-S11).")
