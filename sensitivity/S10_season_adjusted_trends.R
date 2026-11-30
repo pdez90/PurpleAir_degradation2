@@ -240,6 +240,21 @@ for (m in names(SB)) {
                                    paste(rc$region[i], rc$climate[i], sep = " x "), rc = TRUE)
   gc()
 }
+# Fixed panel: only sensors still reporting at age >= 5.5 years, followed over ages 0-5.5
+# (the extra half year lets the 12-month centred mean reach age 5).
+# The same sensors contribute to every age, so a rise here is within-sensor change,
+# not a change in which sensors are left.
+FIXED_YEARS <- as.numeric(Sys.getenv("S10_FIXED_YEARS", "5.5"))
+fp_ids <- SB$abs[, .(mx = max(op_years)), by = station][mx >= FIXED_YEARS, station]
+say("Fixed panel (reporting at age >= ", FIXED_YEARS, " y): ", format(length(fp_ids), big.mark = ","), " sensors")
+n_before <- c(length(trends), length(curves))
+for (m in c("abs", "pct", "flag")) {
+  fp <- SB[[m]][station %in% fp_ids & op_years < FIXED_YEARS]
+  add(fp, m, "Global", "All regions, fixed panel")
+  if (uniqueN(fp[region == "CONUS", station]) >= 200) add(fp[region == "CONUS"], m, "Global", "CONUS, fixed panel")
+}
+relabel <- function(lst, from) { if (length(lst) > from) for (k in (from + 1L):length(lst)) lst[[k]][, group_type := "FixedPanel"]; lst }
+trends <- relabel(trends, n_before[1]); curves <- relabel(curves, n_before[2])
 trends <- rbindlist(trends, fill = TRUE); curves <- rbindlist(curves, fill = TRUE)
 trends[, metric_label := METRIC_LAB[metric]]; curves[, metric_label := METRIC_LAB[metric]]
 base <- trends[spec == "Age only", .(group_type, group, metric, est0 = estimate, lwr0 = lwr, upr0 = upr)]

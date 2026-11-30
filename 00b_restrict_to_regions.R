@@ -80,7 +80,8 @@ if (length(un)) {
 loc[, in_region := fcase(
   region == "CONUS",        country %in% USA & lat > 24 & lat < 49.6 & lon > -125.5 & lon < -66,
   region == "India",        country %in% INDIA,
-  region == "Africa",       (!is.na(continent) & continent == "Africa") | country %in% AFRICA,
+  region == "Africa",       (!is.na(continent) & continent == "Africa") | country %in% AFRICA |
+                            (!is.na(country) & country == "France" & lat < 0 & lon > 40),   # Reunion, Mayotte
   region == "SouthAmerica", (!is.na(continent) & continent == "South America") | country %in% SOUTH_AMERICA,
   default = FALSE)]
 loc[is.na(in_region), in_region := FALSE]

@@ -102,7 +102,9 @@ save_fig(fig1, "Figure1_sensors_installs_age", h = 7.6)
 # ============================================================
 # FIGURE 2
 # ============================================================
-cu <- rd("age_curves.csv")[group_type %in% c("Global", "Region") & age_years >= 1 / 12]
+AGE_MAX <- 5   # main-text curves stop at 5 years: beyond that the curve mixes aging with which sensors are left
+cu_all <- rd("age_curves.csv")
+cu <- cu_all[group_type %in% c("Global", "Region") & age_years >= 1 / 12 & age_years <= AGE_MAX]
 cu <- cu[n_sensors >= fifelse(group %in% c("Global", "CONUS"), 200L, 30L)]   # drop thinly supported tails
 cu[, group := factor(group, REG_ORDER)]
 curve_panel <- function(m, ylab, mult = 1, title, sub) {
@@ -110,11 +112,11 @@ curve_panel <- function(m, ylab, mult = 1, title, sub) {
   ggplot(d, aes(age_years)) + geom_line(aes(y = raw), colour = "#c2c2c2", linewidth = 0.3) +
     geom_line(aes(y = ma12, colour = group), linewidth = 0.9, na.rm = TRUE) +
     facet_wrap(~ group, nrow = 1, scales = "free_y", labeller = as_labeller(REG_LAB)) +
-    scale_colour_manual(values = REG_COL) + scale_x_continuous(breaks = seq(0, 8, 2)) + scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
+    scale_colour_manual(values = REG_COL) + scale_x_continuous(breaks = 0:AGE_MAX, limits = c(0, AGE_MAX)) + scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
     labs(title = title, subtitle = sub, x = NULL, y = ylab) + theme_pa()
 }
 p2a <- curve_panel("abs", "|A−B| (µg/m³)", 1, "Channel disagreement rises with sensor age",
-                   wrp("Grey: 30-day means. Colour: 12-month centred mean, which removes the seasonal cycle. Vertical scales differ by region; ages with fewer than 30 sensors (200 for CONUS and all regions) are not shown.", 125))
+                   wrp("Grey: 30-day means. Colour: 12-month centred mean, which removes the seasonal cycle. Vertical scales differ by region. Curves stop at 5 years, or earlier where fewer than 30 sensors remain; Figure S-fixed follows one fixed set of sensors.", 125))
 p2b <- curve_panel("flag", "Flagged hours (%)", 100, "So does the share of flagged hours", NULL) + labs(x = "Sensor age (years since first observation)")
 tr <- rd("age_trends.csv")[group_type %in% c("Global", "Region")]
 apc <- rd("age_period_cohort.csv")[group == "Global" & grepl("Absolute", outcome) & spec %in% c("Age + period", "Age + cohort FE"),
@@ -206,19 +208,39 @@ fig4 <- (p4a | (p4b / p4c)) + plot_layout(widths = c(1.25, 1)) + plot_annotation
 save_fig(fig4, "Figure4_dropout", h = 4.3)
 
 # ============================================================
+# FIGURE S-fixed: the same sensors at every age (those still reporting at 5.5 years) vs all sensors
+# ============================================================
+fpc <- cu_all[((group_type == "FixedPanel" & group == "All regions, fixed panel") | (group_type == "Global" & group == "Global")) &
+              metric %in% c("abs", "flag") & age_years >= 1 / 12 & age_years <= AGE_MAX]
+if (nrow(fpc[group_type == "FixedPanel"])) {
+  fpc[, `:=`(set = fifelse(group_type == "FixedPanel", "Sensors still reporting at 5.5 years", "All sensors"),
+             val = ma12 * fifelse(metric == "flag", 100, 1), panel = fifelse(metric == "abs", "|A−B| (µg/m³)", "Flagged hours (%)"))]
+  nfp <- fpc[group_type == "FixedPanel", max(n_sensors)]
+  ends <- fpc[is.finite(val)][, .SD[which.max(age_years)], by = .(set, panel)]
+  pS <- ggplot(fpc[is.finite(val)], aes(age_years, val, colour = set)) + geom_line(linewidth = 0.9) +
+    geom_text(data = ends, aes(label = set), hjust = 1, vjust = -0.9, size = 2.4) +
+    facet_wrap(~ panel, nrow = 1, scales = "free_y") + scale_colour_manual(values = c("All sensors" = INK, "Sensors still reporting at 5.5 years" = "#257de0")) +
+    scale_x_continuous(breaks = 0:AGE_MAX, limits = c(0, AGE_MAX)) + scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.12))) +
+    labs(title = "The rise with age is not an artefact of which sensors remain",
+         subtitle = wrp(paste0("12-month centred means, all regions. Blue: the ", fmt_n(nfp), " sensors still reporting at age 5.5 years, so the same sensors contribute at every age."), 120),
+         x = "Sensor age (years since first observation)", y = NULL) + theme_pa()
+  save_fig(pS, "FigureS_fixed_panel_age_curves", h = 3)
+} else cat("no fixed-panel curves in age_curves.csv: FigureS_fixed_panel skipped\n")
+
+# ============================================================
 # FIGURE 5
 # ============================================================
 parse_est <- function(x) { m <- regmatches(x, regexec("^\\s*(-?[0-9.]+)\\s*\\((-?[0-9.]+),\\s*(-?[0-9.]+)\\)", x)); t(vapply(m, function(z) as.numeric(z[2:4]), numeric(3))) }
-er <- rd("highpm_exposure_response_global_28day.csv"); setnames(er, c("group", "outcome", "metric", "thr", "bin", "x", "y", "rows", "sensors"))
-er <- er[outcome == "Future |A-B|" & metric == "Cumulative excess PM" & grepl("35", thr)][, rows := as.numeric(gsub(",", "", rows))]
-er[, lvl := fifelse(x <= 0, 0, x)]
-er <- er[, .(x = sum(lvl * rows) / sum(rows), y = sum(y * rows) / sum(rows), rows = sum(rows)), by = .(zero = lvl == 0, bin = fifelse(lvl == 0, "0", bin))][order(x)]
-er[, lab := factor(fifelse(zero, "None", paste0("about ", format(signif(x, 2), big.mark = ",", trim = TRUE, drop0trailing = TRUE))), levels = fifelse(zero, "None", paste0("about ", format(signif(x, 2), big.mark = ",", trim = TRUE, drop0trailing = TRUE))))]
-p5a <- ggplot(er, aes(lab, y, group = 1)) + geom_line(colour = REG_COL[["CONUS"]], linewidth = 0.5) + geom_point(colour = REG_COL[["CONUS"]], size = 2.4) +
-  geom_text(aes(label = sprintf("%.1f", y)), vjust = -1.1, size = 2.4, colour = INK) +
-  geom_text(aes(y = 0, label = paste0(comma(round(rows / 1e6, 1)), " M\nsensor-days")), vjust = -0.25, size = 2.1, colour = INK2, lineheight = 0.9) +
-  scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.12))) +
-  labs(title = "More PM in the past 28 days, more disagreement after", subtitle = wrp("Mean |A−B| over the following 7 days, by cumulative PM above 35 µg/m³ in the prior 28 days", 62),
+BAND_ORDER <- c("None", ">0 to 10", "10 to 50", "50 to 200", "200 to 1,000", "More than 1,000")
+er <- rd("exposure_bands_next7day.csv")[group == "All regions"][, band := factor(band, BAND_ORDER)][order(band)]
+er[, nlab := fifelse(n_sensor_days >= 1e6, paste0(format(round(n_sensor_days / 1e6, 1), nsmall = 1, trim = TRUE), " M"), paste0(fmt_n(round(n_sensor_days / 1e3)), " k"))]
+p5a <- ggplot(er, aes(band, mean_abs, group = 1)) + geom_line(colour = REG_COL[["CONUS"]], linewidth = 0.5) +
+  geom_errorbar(aes(ymin = mean_abs_lwr, ymax = mean_abs_upr), width = 0.12, colour = REG_COL[["CONUS"]], linewidth = 0.45) +
+  geom_point(colour = REG_COL[["CONUS"]], size = 2.2) +
+  geom_text(aes(y = mean_abs_upr, label = sprintf("%.1f", mean_abs)), vjust = -0.8, size = 2.4, colour = INK) +
+  geom_text(aes(y = 0, label = nlab), vjust = -0.6, size = 2.1, colour = INK2) +
+  scale_x_discrete(labels = function(x) gsub(" to ", "–", sub("^>0", "0", sub("More than ", ">", x)))) + scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.14))) +
+  labs(title = "More PM in the past 28 days, more disagreement after", subtitle = wrp("Mean |A−B| over the following 7 days, by cumulative PM above 35 µg/m³ in the prior 28 days. Bars: 95% CI clustered by sensor. Grey: sensor-days in each band", 62),
        x = "Cumulative excess PM in the prior 28 days (µg/m³-days)", y = "Mean |A−B|, next 7 days (µg/m³)") + theme_pa() + theme(panel.grid.major.x = element_blank())
 gm <- rd("highpm_global_models.csv"); setnames(gm, c("outcome", "model", "metric", "thr", "window", "scale", "type", "est", "p", "nrows", "nsens"))
 gm <- gm[outcome == "Future |A-B|" & model == "Joint cumulative + spike" & window == "28-day"]

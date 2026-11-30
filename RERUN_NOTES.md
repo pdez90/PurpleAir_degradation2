@@ -44,3 +44,20 @@ submitted manuscript. Section 3.2.1 and SI section S3 must be updated to the new
 ## Note on the definition of sensor age
 In the code, age is elapsed time since a sensor's first valid observation
 (`difftime(ts, first_ts)`), so time offline counts toward age.
+
+## Region restriction, 5-year curves and exposure bands (30 Nov 2026)
+
+- `00b_restrict_to_regions.R` now runs inside `run_pipeline.sh`, straight after step 00.
+  It keeps only sensors located in the contiguous US, India, Africa (including
+  Réunion and Mayotte) and South America, and saves the unfiltered data as
+  `outdoor_final_all_sensors.RData`. Every later script reads the restricted file.
+  Counts kept and dropped: `region_restriction/summary_by_region.csv` and
+  `dropped_by_country.csv`.
+- After 00b the pipeline deletes the two cached panels (S06, S10) so they are rebuilt.
+- `S10` also writes curves and trends for a fixed panel: sensors still reporting at
+  age 5.5 years, followed from first observation (`group_type == "FixedPanel"`).
+- `S12_exposure_bands.R` (new) gives next-7-day |A-B| by fixed bands of prior-28-day
+  cumulative excess PM, with sensor-clustered 95% CIs. It feeds Figure 5a.
+- Main-text age curves stop at 5 years (`figures/make_main_figures.R`).
+- `verify_paper_numbers.R` still compares against the submitted manuscript, so it
+  will report differences after the restriction; a new baseline is set afterwards.
