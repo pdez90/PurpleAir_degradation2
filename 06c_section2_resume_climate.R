@@ -1,4 +1,5 @@
 # 06c_section2_resume_climate.R
+# Part 3 of step 06 in run_pipeline.sh (after 06a and 06b), run as its own R process.
 # Resumes the second section of 06_high_pm_exposure.R at "Building climate dataset".
 # The global + regional part of that section (about 3.5 hours) already finished and its
 # rows are in combined_lifecycle_highpm_degradation/*.csv; the climate rows are appended.
@@ -21,6 +22,8 @@ stopifnot(file.exists("/Users/priyanka/Downloads/PurpleAir_EPA/combined_lifecycl
 od <- "/Users/priyanka/Downloads/PurpleAir_EPA/combined_lifecycle_highpm_degradation"
 bk <- c(model_results = "high_pm_future_degradation_model_results.csv",
         empirical_summary = "high_pm_future_degradation_empirical_summary.csv")
+smp <- file.path(od, "_backup_global_region_analysis_SAMPLE.csv")          # [Dec 2026] optional
+if (file.exists(smp)) file.copy(smp, file.path(od, "high_pm_future_degradation_analysis_SAMPLE.csv"), overwrite = TRUE)
 for (k in names(bk)) {
   b <- file.path(od, paste0("_backup_global_region_", k, ".csv"))
   stopifnot(file.exists(b))
