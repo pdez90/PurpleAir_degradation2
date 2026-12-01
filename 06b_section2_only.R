@@ -1,8 +1,9 @@
 # 06b_section2_only.R
 # Runs only the second section of 06_high_pm_exposure.R (combined lifecycle + high-PM
-# analysis, written to combined_lifecycle_highpm_degradation/). The first section
-# (high_pm_future_degradation_combined/, Tables S19-S24) takes ~6.5 hours and had
-# already completed; the second section is self-contained, so it is run on its own.
+# analysis, written to combined_lifecycle_highpm_degradation/). run_pipeline.sh runs
+# 06a_section1_only.R and then this file as two separate R processes, because running
+# both sections in one process was killed for memory. The second section is
+# self-contained (its own libraries, helpers and data load).
 src <- readLines("06_high_pm_exposure.R", warn = FALSE)
 start <- grep("^# ---- source chunk", src)[2]
 stopifnot(is.finite(start))

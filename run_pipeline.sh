@@ -5,6 +5,7 @@
 #   ./run_pipeline.sh 00_           run only step 00 (any script prefix: 00_ 00b 02 01 03 .. 09 S01 .. S12)
 #   ./run_pipeline.sh 03 04 05     run just those
 #
+# Step 06 (06_high_pm_exposure.R) runs as two processes, 06a and 06b, to stay within memory.
 # A finished script leaves logs/<name>.done and is skipped next time; delete that
 # file to force a rerun. The run stops at the first script that fails.
 cd "$(dirname "$0")" || exit 1
@@ -14,7 +15,7 @@ export APPLY_REGION_FILTER=1
 DATA_ROOT="/Users/priyanka/Downloads/PurpleAir_EPA"
 ORDER=(00_build_analysis_dataset 00b_restrict_to_regions 02_climate_zone_assignment 01_descriptive_statistics
        03_primary_age_degradation_models 04_model_reference_divergence 05_survivorship_attrition
-       06_high_pm_exposure 07_spatial_analysis 08_persistent_degradation 09_pa_epa_validation
+       06a_section1_only 06b_section2_only 07_spatial_analysis 08_persistent_degradation 09_pa_epa_validation
        sensitivity/S01_age_period_cohort sensitivity/S02_ab_asymmetry sensitivity/S03_prospective_flagging
        sensitivity/S04_wildfire_season sensitivity/S05_trajectory_support sensitivity/S06_exposure_windows
        sensitivity/S07_calibration_cv sensitivity/S08_calibration_age_anova sensitivity/S09_seasonality_vs_aging
