@@ -146,7 +146,7 @@ ui <- page_navbar(
   fillable = FALSE,
   theme = bs_theme(version = 5, primary = "#257de0", "font-size-base" = "1rem",
                    base_font = font_collection("Inter", "Helvetica Neue", "Arial", "sans-serif")),
-  header = tags$style(HTML(".card { margin-bottom: 1.25rem; } .card-header { font-weight: 600; font-size: 1.05rem; } .card-body p { margin-bottom: 0.9rem; line-height: 1.55; }
+  header = tags$style(HTML(".card { margin-bottom: 1.25rem; } .bslib-card .card-header, .card > .card-header { font-weight: 600; font-size: 1.25rem !important; line-height: 1.35; padding-top: 0.8rem; padding-bottom: 0.8rem; } .card-body p { margin-bottom: 0.9rem; line-height: 1.55; }
                             .bslib-value-box .value-box-value { font-size: 1.8rem; } .container-fluid { max-width: 1500px; }")),
 
   nav_panel("Overview",
