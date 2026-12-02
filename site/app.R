@@ -20,7 +20,8 @@ D <- list(
   cal_strat = rd("calibration_strategy_errors.csv"), cal_n = rd("calibration_sample_by_age.csv"), cal_var = rd("calibration_variance.csv"),
   tables = rd("table_descriptions.csv"), dict = rd("data_dictionary.csv"),
   perm = rd("permanently_degraded_sensors.csv"), moran = rd("spatial_morans_I.csv"), corr = rd("spatial_correlogram.csv"),
-  clus = rd("spatial_degraded_clustering.csv"), scells = rd("spatial_cells_1deg.csv"), wave = rd("seasonal_wave.csv"))
+  clus = rd("spatial_degraded_clustering.csv"), scells = rd("spatial_cells_1deg.csv"), wave = rd("seasonal_wave.csv"),
+  degcell = rd("degraded_sensors_by_cell.csv"))
 EPA_RH <- 0.0862   # µg/m³ per % RH in the U.S. EPA national correction (Barkjohn et al. 2021)
 TABLE_CHOICES <- setNames(D$tables$file, D$tables$title)
 
@@ -86,7 +87,10 @@ HEAD <- list(
   moran = with(D$moran, morans_I[measure == "|A−B| slope" & region == "All regions"]),
   geos = with(D$moran, morans_I[grepl("GEOS", measure) & region == "All regions"]),
   clus5 = with(D$clus, share_with_another_within_5km_pct[region == "All regions"]),
-  clus5r = with(D$clus, same_for_random_sensors_pct[region == "All regions"]))
+  clus5r = with(D$clus, same_for_random_sensors_pct[region == "All regions"]),
+  deg_n = nrow(D$perm), deg_onset = median(D$perm$onset_age_years, na.rm = TRUE),
+  deg_years = median(D$perm$years_degraded, na.rm = TRUE), deg_run = median(D$perm$years_reporting, na.rm = TRUE),
+  deg_mapped = sum(D$degcell$degraded_sensors))
 
 # ---------------------------------------------------------------- page text
 about_md <- "
@@ -99,8 +103,9 @@ the readings become less trustworthy, so the gap between them is a practical mea
 
 A sensor's **age** is the time since its first valid observation, including any time it later spent offline.
 
-The site shows **summary results only**. It contains no PurpleAir measurements, sensor identifiers or sensor
-locations. Results for groups of fewer than 10 sensors are left out, and map cells with fewer than 10 sensors
+The site shows **summary results only**. It contains no PurpleAir measurements and no sensor locations. The only
+sensor identifiers are those of the permanently degraded sensors, listed on their own tab so that data users can
+check or exclude them. Results for groups of fewer than 10 sensors are left out, and map cells with fewer than 10 sensors
 appear as small grey dots without a count.
 
 A sensor is included only if it stayed inside one region for its entire record. Sensors in neighbouring countries
@@ -194,8 +199,31 @@ ui <- page_navbar(
       tcard("Early warning signs of dropout",
         note("Each row compares a sensor at the 90th percentile of an early-life measure with one at the 10th percentile, using the first 10,000 hours (about 14 months) of its record. A hazard ratio above 1 means the sensor tends to stop reporting sooner."), DTOutput("hr_table"))),
     tcard("Recovery after lasting degradation", explain("recovery.csv"), DTOutput("rec_table")),
-    tcard("Permanently degraded sensors", explain("permanently_degraded_sensors.csv"),
-      note("Search for a sensor index to check whether a sensor you use is on the list. Sensors that are not listed may still have recovered from a shorter episode, so the list is a starting point rather than a complete quality screen."),
+    tcard("Permanently degraded sensors",
+      tags$p("The sensors that degraded and never recovered, with their PurpleAir sensor index, a map, how long each one ran and when its readings went bad, are on the ", tags$b("Degraded sensors"), " tab."))),
+
+  nav_panel("Degraded sensors",
+    tcard("Sensors whose readings went bad and never recovered",
+      tags$p(sprintf("%s sensors, about %s%% of all sensors, became permanently degraded: from some point on, their two channels disagreed on several measures and never came back together. The typical sensor ran for %s years, went bad at %s years of age and then kept sending untrustworthy data for another %s years. Their readings after the onset should not be used.",
+        fmtn(HEAD$deg_n), fmt(100 * HEAD$deg_n / HEAD$sensors, 1), fmt(HEAD$deg_run, 1), fmt(HEAD$deg_onset, 1), fmt(HEAD$deg_years, 1))),
+      note("Onset is the start of the first 180-day stretch in which at least two measures (flagged hours, relative divergence and |A−B|) stayed above their degradation thresholds, after which the sensor never met the much stricter recovery rule. The rule is deliberately strict, so a sensor that is not listed may still have had shorter bad periods.")),
+    layout_columns(col_widths = c(3, 3, 3, 3),
+      value_box("Permanently degraded", fmtn(HEAD$deg_n), "sensors in the four regions"),
+      value_box("Typical age at onset", paste0(fmt(HEAD$deg_onset, 1), " years"), "when the readings went bad"),
+      value_box("Typical time running", paste0(fmt(HEAD$deg_run, 1), " years"), "from first to last report"),
+      value_box("Bad data after onset", paste0(fmt(HEAD$deg_years, 1), " years"), "typical, per sensor")),
+    card_plot("Where they are", plotOutput("deg_map", height = "560px"),
+      foot = card_footer(note(sprintf("Each red dot is a 1-degree cell, roughly 100 km across, sized by the number of permanently degraded sensors in it. Grey dots are cells with at least 10 sensors and none degraded. Cells with fewer than 10 sensors are left off so that no single sensor can be located, which hides %s of the %s degraded sensors.",
+        fmtn(HEAD$deg_n - HEAD$deg_mapped), fmtn(HEAD$deg_n))))),
+    card_plot("How long each sensor ran, and when it went bad",
+      layout_columns(col_widths = c(4, 4, 4),
+        selectInput("deg_region", "Region", c("All regions", "CONUS", "India", "Africa", "South America")),
+        radioButtons("deg_sort", "Order by", c("Age at onset" = "onset", "Time running" = "run", "Sensor index" = "id"), inline = TRUE),
+        textInput("deg_find", "Highlight a sensor index", placeholder = "e.g. 19331")),
+      uiOutput("deg_timeline_ui"),
+      foot = card_footer(note("Each row is one sensor, drawn from its first report (age 0) to its last. Grey is the time it worked normally and red is the time after the onset, when its data were no longer trustworthy. A black tick marks a statistical change point where one was found."))),
+    tcard("The list", explain("permanently_degraded_sensors.csv"),
+      note("Type a sensor index in the search box to check a sensor you use. Calendar months are accurate to about a month. Sensors first seen in January 2018 may be older than their age suggests, because our data start then."),
       DTOutput("perm_table"), downloadButton("dl_perm", "Download the list (CSV)"))),
 
   nav_panel("High PM",
@@ -450,10 +478,46 @@ server <- function(input, output, session) {
 
   # ---- permanently degraded sensors
   output$perm_table <- renderDT({
-    d <- D$perm; d$purpleair_sensor_index <- as.character(d$purpleair_sensor_index)
-    names(d) <- c("PurpleAir sensor index", "Region", "Class", "Age at onset (years)", "Age at last observation (years)", "Average |A−B| (µg/m³)", "Flagged hours (%)")
-    dt(d, options = list(pageLength = 15))
+    d <- D$perm[, c("purpleair_sensor_index", "region", "first_month", "onset_month", "last_month", "years_reporting", "onset_age_years",
+                    "years_degraded", "share_after_onset_pct", "change_point_age_years", "mean_abs_ab", "class")]
+    d$purpleair_sensor_index <- as.character(d$purpleair_sensor_index)
+    for (c in c("years_reporting", "onset_age_years", "years_degraded", "change_point_age_years")) d[[c]] <- round(d[[c]], 1)
+    d$share_after_onset_pct <- round(d$share_after_onset_pct); d$mean_abs_ab <- round(d$mean_abs_ab, 1)
+    names(d) <- c("PurpleAir sensor index", "Region", "First report", "Went bad", "Last report", "Years running", "Age when it went bad (years)",
+                  "Years of bad data", "Share of record after onset (%)", "Change point age (years)", "Average |A−B| (µg/m³)", "Class")
+    datatable(d, rownames = FALSE, options = list(pageLength = 15, scrollX = TRUE, dom = "ftip", order = list(list(6, "asc"))))
   })
+  deg_d <- reactive({
+    d <- D$perm
+    if (input$deg_region != "All regions") d <- d[d$region == input$deg_region, ]
+    o <- switch(input$deg_sort, onset = order(-d$onset_age_years), run = order(-d$years_reporting), id = order(-as.numeric(d$purpleair_sensor_index)))
+    d <- d[o, ]; d$id <- factor(as.character(d$purpleair_sensor_index), levels = as.character(d$purpleair_sensor_index))
+    d$hit <- nzchar(trimws(input$deg_find)) & as.character(d$purpleair_sensor_index) == trimws(input$deg_find)
+    d
+  })
+  output$deg_timeline_ui <- renderUI(plotOutput("deg_timeline", height = paste0(max(260, 90 + 13 * nrow(deg_d())), "px")))
+  output$deg_timeline <- renderPlot({
+    d <- deg_d()
+    p <- ggplot(d, aes(y = id)) +
+      geom_segment(aes(x = 0, xend = onset_age_years, yend = id), colour = "#bdbdbd", linewidth = 3.2) +
+      geom_segment(aes(x = onset_age_years, xend = years_reporting, yend = id), colour = "#d7301f", linewidth = 3.2) +
+      geom_point(data = d[!is.na(d$change_point_age_years), ], aes(x = change_point_age_years), shape = "|", size = 5, colour = INK)
+    if (any(d$hit)) p <- p + geom_segment(data = d[d$hit, ], aes(x = 0, xend = years_reporting, yend = id), colour = INK, linewidth = 5, alpha = 0.25) +
+      annotate("text", x = d$years_reporting[d$hit] + 0.1, y = d$id[d$hit], label = paste0("went bad at ", fmt(d$onset_age_years[d$hit], 1), " y, last report ", d$last_month[d$hit]), hjust = 0, size = 4.2)
+    p + scale_x_continuous(breaks = 0:8, limits = c(0, max(d$years_reporting) + 1.6), expand = expansion(mult = c(0, 0)), position = "top") +
+      labs(x = "Sensor age (years)", y = "PurpleAir sensor index") +
+      theme_pa(13) + theme(axis.text.y = element_text(size = 8.5, colour = INK2), panel.grid.major.y = element_blank())
+  }, res = 96)
+  output$deg_map <- renderPlot({
+    w <- map_data("world")
+    c <- D$degcell; c$lon <- c$lon_cell + 0.5; c$lat <- c$lat_cell + 0.5
+    ggplot() + geom_polygon(data = w, aes(long, lat, group = group), fill = "#efefef", colour = "white", linewidth = 0.2) +
+      geom_point(data = c[c$degraded_sensors == 0, ], aes(lon, lat), colour = "#c9c9c9", size = 0.9) +
+      geom_point(data = c[c$degraded_sensors > 0, ], aes(lon, lat, size = degraded_sensors), colour = "#d7301f", alpha = 0.75) +
+      scale_size_area(max_size = 10, breaks = c(1, 5, 20), name = "Permanently degraded sensors per cell") +
+      coord_quickmap(xlim = c(-130, 96), ylim = c(-47, 51), expand = FALSE) + theme_void(base_size = 15) +
+      theme(legend.position = "bottom", legend.justification = "center")
+  }, res = 96)
   output$dl_perm <- downloadHandler(filename = function() "permanently_degraded_sensors.csv",
                                     content = function(f) file.copy(file.path("data", "permanently_degraded_sensors.csv"), f))
 

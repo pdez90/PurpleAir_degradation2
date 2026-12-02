@@ -263,16 +263,53 @@ rows = [{"component": VARIANCE.get(r["component"], r["component"]), "pct_of_resi
 write("calibration_variance.csv", rows, ["component", "pct_of_residual_variance"])
 
 # ---------------- permanently degraded sensors (IDs published at the authors' decision, 2 Dec 2026) ----------------
+# One row per sensor, with no location. Calendar months come from each sensor's first month of data
+# (station_movement_summary.csv), so they are accurate to about a month.
+import math, datetime
 pdp = os.path.join(ROOT, "permanent_degradation_hourly_stringent", "table_stringent_permanently_degraded_sensors.csv")
+msp = os.path.join(ROOT, "station_movement_summary.csv")
+def add_years(ym, years):
+    if not ym or years is None: return ""
+    y, m = int(ym[:4]), int(ym[5:7]); k = y * 12 + (m - 1) + int(round(years * 12))
+    return f"{k // 12:04d}-{k % 12 + 1:02d}"
 if os.path.exists(pdp):
+    perm_src = read(pdp)
+    ids = {r["station"] for r in perm_src}
+    first = {}
+    if os.path.exists(msp):
+        for r in read(msp):
+            if r["station"] in ids: first[r["station"]] = (r["first_month"][:7], r["last_month"][:7])
     rows = []
-    for r in read(pdp):
+    for r in perm_src:
+        onset, last = num(r["persistent_onset_year"]), num(r["max_year"])
+        cp = num(r["changepoint_year"]) if r.get("likely_degradation_changepoint", "").upper() == "TRUE" else None
+        f0 = first.get(r["station"], ("", ""))[0]
         rows.append({"purpleair_sensor_index": r["station"], "region": REGION_LABEL.get(r["region"], r["region"]),
                      "class": "Permanently degraded, with a change point" if "changepoint" in r["degradation_class"].lower() else "Permanently degraded",
-                     "onset_age_years": num(r["persistent_onset_year"]), "last_observed_age_years": num(r["max_year"]),
-                     "mean_abs_ab": num(r["mean_abs_ab"]), "mean_flagged_pct": 100 * (num(r["mean_flagged"]) or 0)})
+                     "first_month": f0, "onset_month": add_years(f0, onset), "last_month": add_years(f0, last),
+                     "years_reporting": last, "onset_age_years": onset,
+                     "years_degraded": (last - onset) if (last is not None and onset is not None) else None,
+                     "share_after_onset_pct": 100 * (last - onset) / last if (last and onset is not None) else "",
+                     "change_point_age_years": cp if cp is not None else "", "mean_abs_ab": num(r["mean_abs_ab"])})
     rows.sort(key=lambda r: (r["region"], r["onset_age_years"] if r["onset_age_years"] is not None else 99))
-    write("permanently_degraded_sensors.csv", rows, ["purpleair_sensor_index", "region", "class", "onset_age_years", "last_observed_age_years", "mean_abs_ab", "mean_flagged_pct"])
+    write("permanently_degraded_sensors.csv", rows, ["purpleair_sensor_index", "region", "class", "first_month", "onset_month", "last_month",
+          "years_reporting", "onset_age_years", "years_degraded", "share_after_onset_pct", "change_point_age_years", "mean_abs_ab"])
+    # map: permanently degraded sensors per 1-degree cell, only for cells that hold at least 10 sensors in all
+    allc = {(r["region"], r["lon_cell"], r["lat_cell"]): int(float(r["n_sensors"])) for r in read(os.path.join(FI, "map_sensor_counts_1deg.csv"))}
+    deg = {}
+    for r in perm_src:
+        lo, la = num(r["lon"]), num(r["lat"])
+        if lo is None or la is None: continue
+        k = (r["region"], str(math.floor(lo)), str(math.floor(la))); deg[k] = deg.get(k, 0) + 1
+    rows, hidden = [], 0
+    for k, n in allc.items():
+        if n < MIN_SENSORS: continue
+        d = deg.get(k, 0)
+        rows.append({"region": REGION_LABEL.get(k[0], k[0]), "lon_cell": k[1], "lat_cell": k[2], "sensors": n, "degraded_sensors": d, "degraded_pct": 100 * d / n})
+    hidden = sum(n for k, n in deg.items() if allc.get(k, 0) < MIN_SENSORS)
+    rows.sort(key=lambda r: (-r["degraded_sensors"], r["region"]))
+    write("degraded_sensors_by_cell.csv", rows, ["region", "lon_cell", "lat_cell", "sensors", "degraded_sensors", "degraded_pct"])
+    print(f"  degraded sensors in cells with fewer than {MIN_SENSORS} sensors (not mapped): {hidden}")
 else: print("  (missing, skipped) permanently degraded sensors")
 
 # ---------------- spatial autocorrelation (S13) ----------------
@@ -400,13 +437,22 @@ DICT = {
     "mean_epa": "The average monitor reading, in µg/m³.", "mean_pa": "The average uncorrected PurpleAir cf_1 reading, in µg/m³."}),
  "calibration_variance.csv": ("What drives the remaining calibration error", "After a single correction is applied to every sensor, some hourly error remains. This table splits that remaining error by its source. Sensor identity means each sensor's own constant offset, which statisticians call a sensor fixed effect.",
    {"component": "The source of error.", "pct_of_residual_variance": "The share of the remaining error, in percent, that this source accounts for."}),
- "permanently_degraded_sensors.csv": ("Permanently degraded sensors", "Every sensor classed as permanently degraded under the strictest rule, with its PurpleAir sensor index so that users can check or exclude it. Locations are not included.",
+ "permanently_degraded_sensors.csv": ("Permanently degraded sensors", "Every sensor classed as permanently degraded under the strictest rule, with its PurpleAir sensor index so that users can check or exclude it, how long it reported and when its readings went bad. Locations are not included.",
    {"purpleair_sensor_index": "The sensor's public PurpleAir index number.",
     "class": "Permanently degraded means the two channels disagreed on several measures from some point onward and never recovered. A change point means a statistical break in the record was also found.",
-    "onset_age_years": "Sensor age, in years, when the lasting disagreement began.",
-    "last_observed_age_years": "Sensor age, in years, at its last observation in the study.",
-    "mean_abs_ab": "The sensor's average channel disagreement |A−B| over its whole record, in µg/m³.",
-    "mean_flagged_pct": "The share of the sensor's hours that were flagged, in percent. The flag compares each sensor with its own usual level of disagreement, so a sensor that disagreed from the very start can show few flagged hours. This is why the permanent class also uses the absolute and relative disagreement."}),
+    "first_month": "The first calendar month with data from the sensor in this study (2018 onward).",
+    "onset_month": "The calendar month in which the lasting disagreement began, accurate to about a month.",
+    "last_month": "The last calendar month with data from the sensor in this study.",
+    "years_reporting": "Sensor age, in years, at its last observation: how long it had been running in our data.",
+    "onset_age_years": "Sensor age, in years, when the lasting disagreement began. This is when its data stopped being trustworthy.",
+    "years_degraded": "Years of data the sensor kept sending after the onset.",
+    "share_after_onset_pct": "The share of the sensor's record, in percent, that came after the onset, so how much of its data should be treated with suspicion.",
+    "change_point_age_years": "For sensors with a clear statistical break, the age in years at which it happened. Blank otherwise.",
+    "mean_abs_ab": "The sensor's average channel disagreement |A−B| over its whole record, in µg/m³. A healthy new sensor in CONUS averages about 1.5."}),
+ "degraded_sensors_by_cell.csv": ("Permanently degraded sensors on the map", "The number of permanently degraded sensors in each 1-degree cell, roughly 100 km across, and their share of all sensors there. Only cells with at least 10 sensors are shown, so no single sensor can be located.",
+   {"lon_cell": "West edge of the 1-degree cell (longitude, degrees).", "lat_cell": "South edge of the 1-degree cell (latitude, degrees).",
+    "sensors": "All sensors in the cell.", "degraded_sensors": "Permanently degraded sensors in the cell.",
+    "degraded_pct": "Permanently degraded sensors as a share of all sensors in the cell, in percent."}),
  "spatial_morans_I.csv": ("Do nearby sensors age alike?", "Moran's I for each sensor's yearly change in a measure, comparing every sensor with its eight nearest neighbours. Slopes are converted to ranks first, so a few extreme sensors cannot drive the result. Zero means no spatial pattern and 1 means neighbours are identical.",
    {"measure": "The yearly change being compared between neighbours.", "morans_I": "Moran's I with the 8 nearest neighbours.",
     "expected_if_random": "The average value when sensor positions are shuffled at random.", "p_value": "The share of 499 random shuffles that gave a value at least this large.",
