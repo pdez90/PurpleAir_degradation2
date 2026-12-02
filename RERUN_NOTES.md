@@ -61,3 +61,12 @@ In the code, age is elapsed time since a sensor's first valid observation
 - Main-text age curves stop at 5 years (`figures/make_main_figures.R`).
 - `verify_paper_numbers.R` still compares against the submitted manuscript, so it
   will report differences after the restriction; a new baseline is set afterwards.
+
+## Verification baseline (2 Dec 2026)
+
+`verify_paper_numbers.R` now checks against the results of the region-restricted rerun
+(1 Dec 2026) by default: 52 checks, all passing, including the revision analyses (region
+counts, fixed panel, calibration by age, exposure bands) and the S19-S23 table sizes.
+`VERIFY_AGAINST=submitted Rscript verify_paper_numbers.R` compares with the submitted paper
+instead (16 differences, all expected from the region restriction and the new EPA download).
+Step 06 now runs as three processes (06a, 06b, 06c) in `run_pipeline.sh`.
