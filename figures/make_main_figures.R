@@ -30,7 +30,10 @@ REG_ORDER <- c("Global", "CONUS", "India", "Africa", "SouthAmerica")
 REG_LAB <- c(Global = "All regions", CONUS = "CONUS", India = "India", Africa = "Africa", SouthAmerica = "South America")
 REG_COL <- c(Global = INK, CONUS = "#257de0", India = "#f47230", Africa = "#00b894", SouthAmerica = "#6a4ce2")
 names(REG_COL) <- REG_ORDER
-theme_pa <- function(base = 8) theme_minimal(base_size = base) + theme(
+# Arial on macOS (Helvetica draws | like a capital I), Liberation Sans (metric twin of Arial) elsewhere
+FONT <- if (Sys.info()[["sysname"]] == "Darwin") "Arial" else "Liberation Sans"
+update_geom_defaults("text", list(family = FONT)); update_geom_defaults("label", list(family = FONT))
+theme_pa <- function(base = 8) theme_minimal(base_size = base, base_family = FONT) + theme(
   text = element_text(colour = INK), axis.text = element_text(colour = INK2, size = base - 1),
   axis.title = element_text(colour = INK2, size = base), panel.grid.minor = element_blank(),
   panel.grid.major = element_line(colour = GRID, linewidth = 0.25), axis.line.x = element_line(colour = AXIS, linewidth = 0.3),
@@ -116,7 +119,7 @@ curve_panel <- function(m, ylab, mult = 1, title, sub) {
     labs(title = title, subtitle = sub, x = NULL, y = ylab) + theme_pa()
 }
 p2a <- curve_panel("abs", "|A−B| (µg/m³)", 1, "Channel disagreement rises with sensor age",
-                   wrp("Grey: 30-day means. Colour: 12-month centred mean, which removes the seasonal cycle. Vertical scales differ by region. Curves stop at 5 years, or earlier where fewer than 30 sensors remain; Figure S-fixed follows one fixed set of sensors.", 125))
+                   wrp("Grey: 30-day means. Colour: 12-month centred mean, which removes the seasonal cycle. Vertical scales differ by region. Curves stop at 5 years, or earlier where fewer than 30 sensors remain. Figure S4.1 follows one fixed set of sensors.", 125))
 p2b <- curve_panel("flag", "Flagged hours (%)", 100, "So does the share of flagged hours", NULL) + labs(x = "Sensor age (years since first observation)")
 tr <- rd("age_trends.csv")[group_type %in% c("Global", "Region")]
 apc <- rd("age_period_cohort.csv")[group == "Global" & grepl("Absolute", outcome) & spec %in% c("Age + period", "Age + cohort FE"),
@@ -170,7 +173,7 @@ p3b <- ggplot(co, aes(age_bin, estimate)) + geom_pointrange(aes(ymin = lo, ymax 
   geom_hline(yintercept = 0.524, linetype = 2, colour = INK2, linewidth = 0.3) +
   annotate("text", x = 6.45, y = 0.524, label = "EPA correction\n(0.524)", hjust = 1, vjust = -0.25, size = 2.2, colour = INK2, lineheight = 0.9) +
   scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.08))) + scale_x_discrete(expand = expansion(add = c(0.6, 0.6))) +
-  labs(title = "Fitted calibration slope by age", subtitle = wrp("Slope of EPA on PurpleAir cf_1 (with RH), re-fitted within each age group; 95% CI", 50),
+  labs(title = "Fitted calibration slope by age", subtitle = wrp("Slope of EPA on PurpleAir cf_1 (with RH), refitted within each age group, with 95% CI", 50),
        x = "Sensor age (years)", y = "Slope") + theme_pa() + theme(panel.grid.major.x = element_blank())
 fig3 <- (p3a | p3b) + plot_layout(widths = c(1.45, 1)) + plot_annotation(tag_levels = "a")
 save_fig(fig3, "Figure3_calibration_by_age", h = 3.5)
@@ -181,12 +184,13 @@ save_fig(fig3, "Figure3_calibration_by_age", h = 3.5)
 km <- rd("km_survival_by_region.csv")[group != "Global"]; km[, group := factor(group, REG_ORDER)]
 endp <- km[, .SD[which.max(years)], by = group]
 med <- unique(km[, .(group, med_y = km_median_hours / 8766)])
+ks <- rd("km_summary_by_region.csv"); KMMED <- ks$median / 8766
 p4a <- ggplot(km, aes(years, survival, colour = group)) + geom_hline(yintercept = 0.5, linetype = 2, colour = INK2, linewidth = 0.3) +
   geom_step(linewidth = 0.8) + geom_point(data = med, aes(med_y, 0.5), size = 1.8) +
   geom_text(data = endp, aes(label = REG_LAB[as.character(group)]), hjust = 0, nudge_x = 0.1, size = 2.5, fontface = "bold") +
   scale_colour_manual(values = REG_COL) + scale_y_continuous(labels = percent, limits = c(0, 1), expand = expansion(mult = c(0, 0.02))) +
   scale_x_continuous(breaks = 0:8, limits = c(0, 9.2), expand = expansion(mult = c(0, 0))) +
-  labs(title = "Half of sensors stop reporting within 0.8 to 3.4 years", subtitle = "Share still reporting (Kaplan-Meier); dots mark the median",
+  labs(title = sprintf("Half of sensors stop reporting within %.1f to %.1f years", min(KMMED), max(KMMED)), subtitle = "Share still reporting (Kaplan-Meier). Dots mark the median",
        x = "Sensor age (years)", y = "Still reporting") + theme_pa()
 ef <- rd("effective_lifetime_by_region.csv")[threshold == 0.05]
 ef[, `:=`(y = median_effective_hours / 8766, lo = median_effective_lcl_hours / 8766, hi = median_effective_ucl_hours / 8766, group = factor(group_value, rev(c("CONUS", "SouthAmerica", "Africa", "India"))))]
@@ -202,7 +206,7 @@ p4c <- ggplot(hr, aes(hr_p90_vs_p10, lab)) + geom_vline(xintercept = 1, colour =
   geom_pointrange(aes(xmin = hr_p90_vs_p10_lwr, xmax = hr_p90_vs_p10_upr), colour = INK, size = 0.4, linewidth = 0.7) +
   geom_text(aes(label = sprintf("%.2f", hr_p90_vs_p10)), vjust = -1.1, size = 2.4, colour = INK) +
   scale_x_continuous(limits = c(0.95, 1.3)) +
-  labs(title = "Early disagreement predicts dropout only weakly", subtitle = wrp("Hazard ratio for going offline, 90th vs 10th percentile sensor on each early-life measure (first 10,000 hours); 95% CI", 62),
+  labs(title = "Early disagreement predicts dropout only weakly", subtitle = wrp("Hazard ratio for going offline, 90th vs 10th percentile sensor on each early-life measure (first 10,000 hours), with 95% CI", 62),
        x = "Hazard ratio for going offline", y = NULL) + theme_pa() + theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = INK, size = 7))
 fig4 <- (p4a | (p4b / p4c)) + plot_layout(widths = c(1.25, 1)) + plot_annotation(tag_levels = "a")
 save_fig(fig4, "Figure4_dropout", h = 4.3)
@@ -249,7 +253,7 @@ gm[, metric_lab := fifelse(grepl("Cumulative", metric), "Cumulative burden\n(per
 p5b <- ggplot(gm, aes(thr, estimate, colour = metric_lab)) + geom_hline(yintercept = 0, colour = AXIS, linewidth = 0.4) +
   geom_pointrange(aes(ymin = lwr, ymax = upr), position = position_dodge(width = 0.5), size = 0.35, linewidth = 0.6) +
   scale_colour_manual(values = c("#257de0", "#f47230")) +
-  labs(title = "Sustained burden matters; isolated spikes do not", subtitle = wrp("Joint models, 28-day window: change in next-week |A−B| (µg/m³), 95% CI", 52),
+  labs(title = "Sustained burden matters, isolated spikes do not", subtitle = wrp("Joint models, 28-day window: change in next-week |A−B| (µg/m³), 95% CI", 52),
        x = "PM2.5 threshold (µg/m³)", y = "Change in |A−B| (µg/m³)", colour = NULL) + theme_pa() +
   theme(legend.position = "bottom", legend.text = element_text(size = 6.5, colour = INK, lineheight = 0.9), legend.key.height = unit(16, "pt"),
         legend.margin = margin(0, 0, 0, 0), panel.grid.major.x = element_blank())
@@ -258,7 +262,7 @@ wf[, `:=`(area = fifelse(grepl("^Western", stratum), "Western CONUS", "Eastern C
 p5c <- ggplot(wf, aes(estimate, area, colour = season)) + geom_vline(xintercept = 0, colour = AXIS, linewidth = 0.4) +
   geom_pointrange(aes(xmin = ci_lwr, xmax = ci_upr), position = position_dodge(width = 0.55), size = 0.35, linewidth = 0.6) +
   scale_colour_manual(values = c("Fire season (Jun–Oct)" = "#f47230", "Rest of year" = "#257de0")) +
-  labs(title = "Western fire-season PM is far less damaging per unit", subtitle = wrp("Change in next-week |A−B| per +100 µg/m³-days of burden; 95% CI", 56),
+  labs(title = "Western fire-season PM is far less damaging per unit", subtitle = wrp("Change in next-week |A−B| per +100 µg/m³-days of burden, with 95% CI", 56),
        x = "Change in |A−B| (µg/m³)", y = NULL, colour = NULL) + theme_pa() +
   theme(legend.position = "bottom", legend.text = element_text(size = 7, colour = INK), panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = INK, size = 7),
         legend.margin = margin(0, 0, 0, 0), legend.key.height = unit(8, "pt"))
