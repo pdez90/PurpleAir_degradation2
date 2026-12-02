@@ -48,6 +48,14 @@ need <- c("station", bcol, "fut_abs", "fut_flag_h", "fut_tot_h")
 stopifnot(all(need %in% names(p)))
 p <- p[, c(need, intersect(ocol, names(p))), with = FALSE]
 setnames(p, bcol, "burden")
+# [fix 2 Dec 2026] the rolling sums in S06 leave floating-point residue (about 1e-13,
+# positive or negative) once an exposure leaves the window. Without this, days with no
+# exposure in the window would fall in the ">0 to 10" band.
+ROLLSUM_TOL <- 1e-6
+n_fuzz <- p[is.finite(burden) & burden != 0 & abs(burden) < ROLLSUM_TOL, .N]
+p[is.finite(burden) & abs(burden) < ROLLSUM_TOL, burden := 0]
+say("Prior-window sums set to exactly 0 (floating-point residue): ", format(n_fuzz, big.mark = ","))
+stopifnot(p[is.finite(burden), min(burden)] >= 0)
 p[, station := as.character(station)]
 n0 <- nrow(p)
 p <- p[is.finite(burden) & is.finite(fut_abs) & is.finite(fut_tot_h) & fut_tot_h >= MIN_FUTURE_HOURS & fut_tot_h > fut_flag_h]
