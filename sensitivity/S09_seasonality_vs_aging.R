@@ -91,7 +91,8 @@ dt[, `:=`(absdiff = abs(cf1_a - cf1_b),
           pm = (cf1_a + cf1_b) / 2)]
 thr <- dt[is.finite(pctdiff), .(thr85 = quantile(pctdiff, 0.85, na.rm = TRUE, type = 7)), by = station]
 dt <- thr[dt, on = "station"]; rm(thr)
-dt[, flagged := as.integer(absdiff > 5 & pctdiff > thr85)]
+FLAG_FIXED <- Sys.getenv("PA_FLAG_RULE", "fixed") == "fixed"   # "fixed": |A-B| > 5 and 2|A-B|/(A+B) > 0.7 (EPA hourly QA rule); PA_FLAG_RULE=sensor85: earlier per-sensor 85th-percentile rule
+dt[, flagged := as.integer(absdiff > 5 & pctdiff > if (FLAG_FIXED) 0.7 else thr85)]
 dt[is.na(flagged), flagged := 0L]
 dt[, md := fifelse(is.finite(geos), pm - geos, NA_real_)]
 say("Hourly rows: ", format(nrow(dt), big.mark = ","), " | sensors: ", format(uniqueN(dt$station), big.mark = ","))

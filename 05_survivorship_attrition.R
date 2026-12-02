@@ -248,7 +248,8 @@ make_surv_dt <- function(infile, require_climate = FALSE) {
 
   # Avoid using full-lifetime distribution to define early-life flag thresholds.
   # Here we use a fixed rule based on absolute and relative A-B disagreement.
-  dt[, flagged_ab := as.integer(is.finite(ab_abs) & is.finite(ab_rel) & ab_abs > 5 & ab_rel > 0.20)]
+  FLAG_FIXED <- Sys.getenv("PA_FLAG_RULE", "fixed") == "fixed"   # "fixed": |A-B| > 5 and 2|A-B|/(A+B) > 0.7 (EPA hourly QA rule); PA_FLAG_RULE=sensor85: earlier per-sensor 85th-percentile rule
+  dt[, flagged_ab := as.integer(is.finite(ab_abs) & is.finite(ab_rel) & ab_abs > 5 & ab_rel > if (FLAG_FIXED) 0.7 else 0.20)]
   dt[is.na(flagged_ab), flagged_ab := 0L]
 
   say("Rows retained: ", format(nrow(dt), big.mark = ","))

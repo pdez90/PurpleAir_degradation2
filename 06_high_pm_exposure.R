@@ -220,7 +220,8 @@ make_daily_highpm <- function(infile, require_climate = FALSE) {
   ]
 
   dt <- thr_dt[dt, on = "station"]
-  dt[, flagged := as.integer(abs_ab > 5 & ab_rel > thr85_ab_rel)]
+  FLAG_FIXED <- Sys.getenv("PA_FLAG_RULE", "fixed") == "fixed"   # "fixed": |A-B| > 5 and 2|A-B|/(A+B) > 0.7 (EPA hourly QA rule); PA_FLAG_RULE=sensor85: earlier per-sensor 85th-percentile rule
+  dt[, flagged := as.integer(abs_ab > 5 & ab_rel > if (FLAG_FIXED) 0.7 else thr85_ab_rel)]
   dt[is.na(flagged), flagged := 0L]
 
   dt[, `:=`(
@@ -2460,9 +2461,10 @@ make_daily_dataset <- function(infile, require_climate = FALSE) {
 
   dt <- station_cut[dt, on = "station"]
 
+  FLAG_FIXED <- Sys.getenv("PA_FLAG_RULE", "fixed") == "fixed"   # "fixed": |A-B| > 5 and 2|A-B|/(A+B) > 0.7 (EPA hourly QA rule); PA_FLAG_RULE=sensor85: earlier per-sensor 85th-percentile rule
   dt[, flagged := as.integer(
     abs_ab > FLAG_ABS_DIFF_CUTOFF &
-      ab_rel > thr85_ab_rel
+      ab_rel > if (FLAG_FIXED) 0.7 else thr85_ab_rel
   )]
 
   dt[is.na(flagged), flagged := 0L]
