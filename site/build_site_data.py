@@ -82,6 +82,19 @@ def group_label(gt, g):
     if gt == "FixedPanel": return clean(g).replace(", fixed panel", " (fixed panel: sensors reporting at 5.5 years)")
     return g
 
+OUTCOME = {"Future |A-B|": "Next-week |A−B| (µg/m³)", "Future relative A-B": "Next-week relative divergence",
+           "Future flagged probability": "Next-week flagged hours", "Future PA-GEOS": "Next-week PurpleAir − GEOS-CF (µg/m³)",
+           "Future |PA-GEOS|": "Next-week |PurpleAir − GEOS-CF| (µg/m³)"}
+EXPOSURE = {"Cumulative burden": "Total exposure", "Sharp spike": "Sharpest spike", "Frequency above threshold": "Share of days above the threshold"}
+MODEL = {"Cumulative only": "Total exposure only", "Spike only": "Sharpest spike only", "Frequency only": "Share of days only",
+         "Joint cumulative + spike": "Total exposure and sharpest spike together"}
+VARIANCE = {"Age bin alone (no other terms)": "Sensor age on its own",
+            "Season (month of year) alone": "Calendar month on its own",
+            "Sensor identity alone": "Sensor identity (each sensor's own constant offset)",
+            "Season, after sensor": "Calendar month, beyond each sensor's offset",
+            "Age bin, after sensor": "Sensor age, beyond each sensor's offset",
+            "Age bin, after sensor + season": "Sensor age, beyond each sensor's offset and the calendar month",
+            "Unexplained after sensor + season + age": "Everything else, such as hour-to-hour noise and local conditions"}
 GT = {"Global": "Region", "Region": "Region", "Climate": "Climate zone", "RegionClimate": "Region × climate zone", "FixedPanel": "Fixed panel"}
 print("Writing", OUT)
 
@@ -201,7 +214,8 @@ def joint(f, gcol, kind):
         g = clean(r[gcol]) if gcol else "All regions"
         lab = REGION_LABEL.get(g, g) if kind == "Region" else (climate_name(g) if kind == "Climate zone" else
               (region_climate(g) if kind == "Region × climate zone" else "All regions"))
-        out.append({"grouping": kind, "group": lab, "outcome": clean(r["Outcome"]), "exposure": clean(r["Exposure metric"]),
+        out.append({"grouping": kind, "group": lab, "outcome": OUTCOME.get(clean(r["Outcome"]), clean(r["Outcome"])), "exposure": EXPOSURE.get(clean(r["Exposure metric"]), clean(r["Exposure metric"])),
+                    "effect_type": clean(r.get("Effect type", "")),
                     "threshold": clean(r["Threshold"]).replace("µg/m³", "").strip(), "effect_scale": clean(r["Effect scale"]),
                     "estimate": m.group(1), "lwr": m.group(2), "upr": m.group(3), "p": r["P value"],
                     "sensor_days": str(r["N rows"]).replace(",", ""), "sensors": str(r["N sensors"]).replace(",", "")})
@@ -210,21 +224,25 @@ jm = []
 jm += joint("Table_S20_regional_joint_28day_models.csv", "Region", "Region")
 jm += joint("Table_S21_climate_joint_28day_models.csv", "Climate zone", "Climate zone")
 jm += joint("Table_S22_region_x_climate_joint_28day_models.csv", "Region × climate", "Region × climate zone")
-write("highpm_joint_models.csv", jm, ["grouping", "group", "outcome", "exposure", "threshold", "effect_scale", "estimate", "lwr", "upr", "p", "sensor_days", "sensors"])
+write("highpm_joint_models.csv", jm, ["grouping", "group", "outcome", "exposure", "threshold", "effect_scale", "effect_type", "estimate", "lwr", "upr", "p", "sensor_days", "sensors"])
 
 rows = []
 for r in read(os.path.join(FI, "highpm_global_models.csv")):
     if not enough(r["N sensors"]): continue
     m = re.match(r"\s*(-?[0-9.]+)\s*\((-?[0-9.]+),\s*(-?[0-9.]+)\)", r["Estimate (95% CI)"])
     if not m: continue
-    rows.append({"outcome": clean(r["Outcome"]), "model": clean(r["Exposure model"]), "exposure": clean(r["Exposure metric"]),
+    rows.append({"outcome": OUTCOME.get(clean(r["Outcome"]), clean(r["Outcome"])), "model": MODEL.get(clean(r["Exposure model"]), clean(r["Exposure model"])), "exposure": EXPOSURE.get(clean(r["Exposure metric"]), clean(r["Exposure metric"])),
+                 "effect_type": clean(r.get("Effect type", "")),
                  "threshold": clean(r["Threshold"]).replace("µg/m³", "").strip(), "window": clean(r["Prior window"]),
                  "effect_scale": clean(r["Effect scale"]), "estimate": m.group(1), "lwr": m.group(2), "upr": m.group(3),
                  "p": r["P value"], "sensors": str(r["N sensors"]).replace(",", "")})
-write("highpm_all_regions_models.csv", rows, ["outcome", "model", "exposure", "threshold", "window", "effect_scale", "estimate", "lwr", "upr", "p", "sensors"])
+write("highpm_all_regions_models.csv", rows, ["outcome", "model", "exposure", "threshold", "window", "effect_scale", "effect_type", "estimate", "lwr", "upr", "p", "sensors"])
 
-rows = [{"stratum": clean(r["stratum"]), "outcome": "Next-week |A-B|" if r["outcome"] == "fut_abs" else "Next-week flagged rate",
-         "exposure": "Cumulative burden (per +100 µg/m³-days)" if r["term"] == "burden100" else "Sharp spike (per +10 µg/m³)",
+def stratum(s):
+    s = clean(s).replace(" x ", ", ").replace("Fire season (Jun-Oct)", "fire season (June to October)").replace("Non-fire season", "rest of the year")
+    return s
+rows = [{"stratum": stratum(r["stratum"]), "outcome": "Next-week |A−B| (µg/m³)" if r["outcome"] == "fut_abs" else "Next-week share of flagged hours",
+         "exposure": "Total exposure, per 100 µg/m³-days" if r["term"] == "burden100" else "Sharpest spike, per 10 µg/m³",
          "estimate": r["estimate"], "lwr": r["ci_lwr"], "upr": r["ci_upr"], "p": r["p"], "sensors": r["n_sensors"]}
         for r in read(os.path.join(FI, "wildfire_stratified_models.csv")) if enough(r["n_sensors"])]
 write("wildfire_season.csv", rows, ["stratum", "outcome", "exposure", "estimate", "lwr", "upr", "p", "sensors"])
@@ -240,7 +258,127 @@ rows = [r for r in read(os.path.join(FI, "calibration_strategy_errors_by_age.csv
 write("calibration_strategy_errors.csv", rows, ["strategy", "age_bin", "n_sensors", "mean_epa", "bias", "mae", "rmse", "norm_bias_pct"])
 rows = [r for r in read(os.path.join(FI, "calibration_composition_by_age.csv")) if enough(r["n_sensors"])]
 write("calibration_sample_by_age.csv", rows, ["age_bin", "hours", "n_sensors", "n_monitors", "pct_hours_largest_monitor", "mean_epa", "mean_pa"])
-write("calibration_variance.csv", read(os.path.join(FI, "calibration_variance_decomposition.csv")), ["component", "pct_of_residual_variance"])
+rows = [{"component": VARIANCE.get(r["component"], r["component"]), "pct_of_residual_variance": r["pct_of_residual_variance"]}
+        for r in read(os.path.join(FI, "calibration_variance_decomposition.csv"))]
+write("calibration_variance.csv", rows, ["component", "pct_of_residual_variance"])
+
+# ---------------- data dictionary ----------------
+G = {"grouping": "How the sensors are grouped. Options are region, Köppen-Geiger climate zone (1991–2020, using only sensors that stayed in one zone), region by climate zone, and the fixed panel.",
+     "group": "The region, climate zone or region-by-climate-zone combination.",
+     "region": "The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together.",
+     "sensors": "The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.",
+     "lwr": "The lower end of the 95% confidence interval, allowing for repeated measurements from the same sensor.",
+     "upr": "The upper end of the 95% confidence interval, allowing for repeated measurements from the same sensor.",
+     "p": "The two-sided p-value, allowing for repeated measurements from the same sensor.",
+     "age_bin": "Sensor age in years since the first valid observation. 5+ means five years or older."}
+DICT = {
+ "sensors_by_region.csv": ("Sensors by region", "How many sensors each region has and how long they kept reporting.",
+   {"sensors": "The number of sensors in the analysis.",
+    "median_months_reporting": "The median number of calendar months in which a sensor reported data.",
+    "p75_months_reporting": "A quarter of sensors reported in more months than this.",
+    "max_months_reporting": "The longest record in the region, in months."}),
+ "region_restriction.csv": ("Region restriction", "How many sensors from each download area were kept, and why the others were left out.",
+   {"kept": "Sensors kept because every 30-day period of their record lies inside the region.",
+    "in_download_box": "All sensors in the original download area, which also covered neighbouring countries.",
+    "outside_whole_record": "Sensors left out because they were outside the region for their whole record, such as sensors in Canada or Mexico.",
+    "outside_part_of_record": "Sensors left out because they were outside the region for part of their record.",
+    "moved_between_regions": "Sensors left out because their data were recorded under two regions, which means they were moved."}),
+ "region_restriction_dropped.csv": ("Sensors left out, by country", "The sensors left out of each region, with the reason and the country they were in.",
+   {"reason": "Why the sensor was left out.", "country": "The country where the sensor was located outside the region.", "sensors": "The number of sensors left out."}),
+ "map_cells_1deg.csv": ("Sensors per map cell", "Sensor counts on a grid of 1-degree cells, each roughly 100 km across. The table holds no individual sensor locations.",
+   {"lon_cell": "The western edge of the cell, in degrees longitude.", "lat_cell": "The southern edge of the cell, in degrees latitude.",
+    "sensors": "The number of sensors in the cell. It is left blank when there are fewer than 10.",
+    "sensors_label": "The count shown on the map, which reads 1-9 when there are fewer than 10 sensors."}),
+ "first_seen_by_month.csv": ("Sensors first seen, by month", "How many sensors sent their first valid observation in each calendar month.",
+   {"year": "Calendar year.", "month": "Calendar month, from 1 (January) to 12 (December).", "sensors": "The number of sensors first seen in that month."}),
+ "age_trends.csv": ("Change with sensor age", "How much each measure changes per year of sensor age, estimated from monthly sensor averages.",
+   {"metric": "A short code for the measure. abs is the channel disagreement |A−B|, pct is the relative divergence 2|A−B|/(A+B) and flag is the share of flagged hours. pm_geos, t_era5 and rh_era5 compare PurpleAir with a global model or reanalysis.",
+    "metric_label": "The measure and its unit.",
+    "model": "Age only, or age plus calendar month. The second version removes the seasonal cycle, which matters because many sensors were installed in the same season.",
+    "slope_per_year": "The change per year of age, in the measure's own unit. For flagged hours it is an odds ratio, where 1 means no change."}),
+ "age_curves.csv": ("Average by sensor age", "The average of each measure at each sensor age, in steps of 30 days.",
+   {"metric": "The measure, coded as in the age-slope table. Flagged hours are a fraction here, so multiply by 100 for a percentage.",
+    "age_years": "Sensor age in years since the first observation.",
+    "mean_30day": "The average across sensors at this age.",
+    "mean_12month_centred": "A 12-month moving average centred on this age, which smooths out the seasonal cycle. It is blank near the start and end of the curve."}),
+ "survival_curves.csv": ("Share of sensors still reporting", "The share of sensors still sending data at each age, from a Kaplan-Meier estimate. Each curve stops once fewer than 10 sensors remain.",
+   {"years": "Sensor age in years.", "still_reporting": "The share of sensors still reporting, from 0 to 1.", "at_risk": "The number of sensors still reporting at this age."}),
+ "survival_medians.csv": ("Typical time before a sensor stops reporting", "The age by which half of the sensors had stopped sending data.",
+   {"went_offline": "Sensors that stopped reporting during the study period.",
+    "median_years": "The age in years by which half had stopped. It is blank if more than half were still reporting at the end.",
+    "median_lwr": "The lower end of the 95% confidence interval.", "median_upr": "The upper end of the 95% confidence interval."}),
+ "time_to_flagged_rate.csv": ("Time until flagged hours become common", "The typical sensor age at which a sensor's share of flagged hours rises above a threshold and stays there.",
+   {"flagged_rate_threshold": "The threshold, as a share of hours. For example, 0.05 means 5% of hours flagged.",
+    "reached_threshold": "The number of sensors that reached the threshold.",
+    "median_years": "The age in years by which half of the sensors had reached it. It is blank if fewer than half ever did.",
+    "median_lwr": "The lower end of the 95% confidence interval.", "median_upr": "The upper end of the 95% confidence interval."}),
+ "recovery.csv": ("Recovery after lasting degradation", "Sensors whose two channels disagreed for a long stretch, and how many of them later came back into agreement.",
+   {"persistently_degraded": "Sensors with a lasting period of channel disagreement.",
+    "recovered": "How many of those sensors later recovered.", "recovered_pct": "The share that recovered, in percent.",
+    "median_onset_years": "The typical sensor age, in years, when the lasting disagreement began."}),
+ "dropout_hazard_ratios.csv": ("Early warning signs of dropout", "Whether a sensor's behaviour in its first 10,000 hours (about 14 months) predicts that it will stop reporting sooner.",
+   {"measure": "The early-life measure being tested.", "went_offline": "Sensors that later stopped reporting.",
+    "hr_per_iqr": "The hazard ratio for a rise in the measure equal to its interquartile range. Values above 1 mean earlier dropout.",
+    "hr_per_iqr_lwr": "The lower end of the 95% confidence interval.", "hr_per_iqr_upr": "The upper end of the 95% confidence interval.",
+    "hr_p90_vs_p10": "The hazard ratio comparing a sensor at the 90th percentile of the measure with one at the 10th percentile.",
+    "hr_p90_vs_p10_lwr": "The lower end of the 95% confidence interval.", "hr_p90_vs_p10_upr": "The upper end of the 95% confidence interval."}),
+ "exposure_bands.csv": ("Disagreement after high-PM periods", "How much the two channels disagree in the week after a sensor has been exposed to high PM2.5. Exposure is the total PM2.5 above 35 µg/m³ over the previous 28 days.",
+   {"band": "The exposure band, in µg/m³-days of PM2.5 above 35 µg/m³ over the previous 28 days.",
+    "sensor_days": "The number of sensor-days in the band.",
+    "mean_abs_next7": "The average channel disagreement |A−B| over the following 7 days, in µg/m³.",
+    "flagged_pct_next7": "The share of hours flagged over the following 7 days, in percent.",
+    "within_sensor_diff": "The same disagreement minus the sensor's own average in weeks with no prior exposure. This compares each sensor only with itself.",
+    "within_lwr": "The lower end of the 95% confidence interval for that difference.", "within_upr": "The upper end of the 95% confidence interval for that difference."}),
+ "highpm_joint_models.csv": ("Long exposure versus short spikes, by group", "Models that ask whether a long stretch of high PM2.5 or a single sharp spike matters more for the following week. Both are in the same model, so each effect is adjusted for the other. The window is the previous 28 days.",
+   {"outcome": "What is measured over the following week.",
+    "exposure": "Total exposure is the sum of PM2.5 above the threshold over the previous 28 days. Sharpest spike is the highest daily value above the threshold.",
+    "threshold": "The PM2.5 level, in µg/m³, above which exposure is counted.",
+    "effect_scale": "The size of the change in exposure that the estimate refers to.",
+    "effect_type": "Whether the estimate is a difference in the outcome's units or an odds ratio.",
+    "estimate": "The estimated effect.", "sensor_days": "The number of sensor-days used."}),
+ "highpm_all_regions_models.csv": ("High-PM models for all regions together", "Every exposure model fitted to all four regions together, including models with one exposure at a time and three different look-back windows.",
+   {"outcome": "What is measured over the following week.", "model": "Which exposures the model includes.",
+    "exposure": "The exposure the estimate refers to.", "threshold": "The PM2.5 level, in µg/m³, above which exposure is counted.",
+    "window": "How far back exposure is counted.", "effect_scale": "The size of the change in exposure that the estimate refers to.",
+    "effect_type": "Whether the estimate is a difference in the outcome's units or an odds ratio.", "estimate": "The estimated effect."}),
+ "wildfire_season.csv": ("Fire season in the United States", "The same long-exposure and short-spike models, fitted separately for the western and eastern United States inside and outside the June to October fire season.",
+   {"stratum": "The part of the country and the season.", "outcome": "What is measured over the following week.",
+    "exposure": "The exposure and the size of change the estimate refers to.", "estimate": "The estimated effect."}),
+ "calibration_bias_by_age.csv": ("Calibration error by sensor age (CONUS)", "The difference between corrected PurpleAir readings and a nearby regulatory monitor, by sensor age.",
+   {"calibration": "Which correction is applied. The EPA national correction is the fixed U.S. equation, and the static fit is a correction fitted once to sensors of all ages.",
+    "bias": "The average of corrected PurpleAir minus the monitor, in µg/m³.",
+    "mean_epa": "The average monitor reading in the age group, in µg/m³.",
+    "bias_pct_of_mean": "The bias as a percentage of the average monitor reading."}),
+ "calibration_coefficients_by_age.csv": ("Calibration equation fitted at each age", "The calibration equation fitted separately for each age group, with the monitor reading predicted from PurpleAir cf_1 and relative humidity.",
+   {"n_sensors": "The number of sensors.", "r2": "How much of the variation in monitor readings the equation explains (R²).",
+    "rmse": "The typical size of the error, in µg/m³ (root-mean-square error).",
+    "term": "The part of the equation. (Intercept) is the constant, pa is the PurpleAir cf_1 slope and rh is the humidity term.",
+    "estimate": "The fitted coefficient.", "lo": "The lower end of the 95% confidence interval.", "hi": "The upper end of the 95% confidence interval.",
+    "p_clustered": "The p-value, allowing for repeated measurements from the same sensor."}),
+ "calibration_strategy_errors.csv": ("How well different corrections work at each age", "The errors of several correction strategies against regulatory monitors, by sensor age. Strategies marked CV were tested on sensors left out of the fitting.",
+   {"strategy": "The correction strategy.", "n_sensors": "The number of sensors.", "mean_epa": "The average monitor reading, in µg/m³.",
+    "bias": "The average error, in µg/m³.", "mae": "The average size of the error, ignoring its sign, in µg/m³.",
+    "rmse": "The root-mean-square error, in µg/m³, which gives more weight to large errors.",
+    "norm_bias_pct": "The bias as a percentage of the average monitor reading."}),
+ "calibration_sample_by_age.csv": ("Calibration data at each age", "How many hours of paired PurpleAir and monitor readings are available in each age group.",
+   {"hours": "Hours with both a PurpleAir and a monitor reading.", "n_sensors": "The number of PurpleAir sensors.",
+    "n_monitors": "The number of regulatory monitors.", "pct_hours_largest_monitor": "The share of hours that come from the single busiest monitor.",
+    "mean_epa": "The average monitor reading, in µg/m³.", "mean_pa": "The average uncorrected PurpleAir cf_1 reading, in µg/m³."}),
+ "calibration_variance.csv": ("What drives the remaining calibration error", "After a single correction is applied to every sensor, some hourly error remains. This table splits that remaining error by its source. Sensor identity means each sensor's own constant offset, which statisticians call a sensor fixed effect.",
+   {"component": "The source of error.", "pct_of_residual_variance": "The share of the remaining error, in percent, that this source accounts for."}),
+}
+dd, td = [], []
+for fn, (title, desc, cols) in DICT.items():
+    td.append({"file": fn, "title": title, "description": desc})
+    p = os.path.join(OUT, fn)
+    if not os.path.exists(p): continue
+    with open(p, newline="", encoding="utf-8") as f: header = next(csv.reader(f))
+    for c in header:
+        dd.append({"file": fn, "column": c, "description": cols.get(c, G.get(c, ""))})
+write("table_descriptions.csv", td, ["file", "title", "description"])
+write("data_dictionary.csv", dd, ["file", "column", "description"])
+missing = [f"{r['file']}:{r['column']}" for r in dd if not r["description"]]
+if missing: print("  columns without a description:", ", ".join(missing))
 
 with open(os.path.join(OUT, "VERSION.txt"), "w") as f:
     f.write("Results of the region-restricted rerun of 1 Dec 2026 (34,781 sensors).\n"

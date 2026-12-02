@@ -1,6 +1,6 @@
-# PurpleAir sensor aging: regional and climate-zone results
-# Shiny app for Posit Connect Cloud. Reads only the aggregated tables in data/
-# (built by build_site_data.py and checked by check_site_data.py).
+# PurpleAir sensor aging: results by region and climate zone
+# A Shiny app for Posit Connect Cloud. It reads only the summary tables in data/,
+# which are built by build_site_data.py and checked by check_site_data.py.
 
 library(shiny)
 library(bslib)
@@ -16,19 +16,17 @@ D <- list(
   recovery = rd("recovery.csv"), hr = rd("dropout_hazard_ratios.csv"), bands = rd("exposure_bands.csv"),
   joint = rd("highpm_joint_models.csv"), allpm = rd("highpm_all_regions_models.csv"), fire = rd("wildfire_season.csv"),
   cal_bias = rd("calibration_bias_by_age.csv"), cal_coef = rd("calibration_coefficients_by_age.csv"),
-  cal_strat = rd("calibration_strategy_errors.csv"), cal_n = rd("calibration_sample_by_age.csv"), cal_var = rd("calibration_variance.csv"))
-FILES <- sort(list.files("data", pattern = "\\.csv$"))
-HEAD <- list(
-  slope = with(D$trends, slope_per_year[grouping == "Region" & group == "All regions" & metric == "abs" & model == "Age only"]),
-  km = with(D$km_med, median_years[grouping == "Region" & group != "All regions" & !is.na(median_years)]))
+  cal_strat = rd("calibration_strategy_errors.csv"), cal_n = rd("calibration_sample_by_age.csv"), cal_var = rd("calibration_variance.csv"),
+  tables = rd("table_descriptions.csv"), dict = rd("data_dictionary.csv"))
+TABLE_CHOICES <- setNames(D$tables$file, D$tables$title)
 
-# ---------------------------------------------------------------- style
+# ---------------------------------------------------------------- style and helpers
 INK <- "#191919"; INK2 <- "#666666"; GRID <- "#e7e7e7"; AXIS <- "#c2c2c2"
 REG <- c("All regions" = INK, "CONUS" = "#257de0", "India" = "#f47230", "Africa" = "#00b894", "South America" = "#6a4ce2")
 REG_ORDER <- names(REG)
-METRICS <- c("|A−B|, channel disagreement (µg/m³)" = "abs", "Flagged hours" = "flag", "Relative channel divergence" = "pct",
-             "PurpleAir − GEOS-CF model PM2.5 (µg/m³)" = "pm_geos", "PurpleAir − ERA5-Land temperature (°C)" = "t_era5",
-             "PurpleAir − ERA5-Land relative humidity (%)" = "rh_era5")
+METRICS <- c("Channel disagreement |A−B| (µg/m³)" = "abs", "Share of flagged hours" = "flag", "Relative channel divergence" = "pct",
+             "PurpleAir minus the GEOS-CF model (µg/m³)" = "pm_geos", "PurpleAir minus ERA5-Land temperature (°C)" = "t_era5",
+             "PurpleAir minus ERA5-Land relative humidity (%)" = "rh_era5")
 METRIC_Y <- c(abs = "|A−B| (µg/m³)", flag = "Flagged hours (%)", pct = "Relative divergence", pm_geos = "PurpleAir − GEOS-CF (µg/m³)",
               t_era5 = "PurpleAir − ERA5-Land (°C)", rh_era5 = "PurpleAir − ERA5-Land (%)")
 METRIC_MULT <- c(abs = 1, flag = 100, pct = 1, pm_geos = 1, t_era5 = 1, rh_era5 = 1)
@@ -36,120 +34,192 @@ SLOPE_X <- c(abs = "Change per year of age (µg/m³)", flag = "Odds ratio per ye
              pm_geos = "Change per year of age (µg/m³)", t_era5 = "Change per year of age (°C)", rh_era5 = "Change per year of age (% RH)")
 BANDS <- c("None", ">0 to 10", "10 to 50", "50 to 200", "200 to 1,000", "More than 1,000")
 
-theme_pa <- function(base = 13) theme_minimal(base_size = base) + theme(
+theme_pa <- function(base = 14) theme_minimal(base_size = base) + theme(
   text = element_text(colour = INK), axis.text = element_text(colour = INK2), axis.title = element_text(colour = INK2),
   panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = GRID, linewidth = 0.3),
   axis.line.x = element_line(colour = AXIS, linewidth = 0.4), legend.position = "top", legend.justification = "left",
-  plot.title.position = "plot", strip.text = element_text(face = "bold", hjust = 0, colour = INK))
-fmt <- function(x, d = 2) formatC(as.numeric(x), format = "f", digits = d, big.mark = ",")
+  legend.text = element_text(size = base - 1), plot.title.position = "plot")
+fmt  <- function(x, d = 2) formatC(as.numeric(x), format = "f", digits = d, big.mark = ",")
 fmtn <- function(x) format(as.numeric(x), big.mark = ",", trim = TRUE)
 fmtk <- function(x) { x <- as.numeric(x); ifelse(x >= 1e6, paste0(formatC(x / 1e6, format = "f", digits = 1), " M"), ifelse(x >= 1e3, paste0(round(x / 1e3), " k"), fmtn(x))) }
-dt <- function(d, options = list()) datatable(d, rownames = FALSE, options = modifyList(list(pageLength = 10, scrollX = TRUE, dom = "ftip"), options))
-num_cols <- function(d) names(d)[vapply(d, is.numeric, logical(1))]
-round_df <- function(d, digits = 3) { for (c in num_cols(d)) if (any(abs(d[[c]] - round(d[[c]])) > 1e-9, na.rm = TRUE)) d[[c]] <- signif(d[[c]], digits + 1); d }
-note <- function(...) tags$p(class = "text-muted small", ...)
+round_df <- function(d, digits = 3) {
+  for (c in names(d)[vapply(d, is.numeric, logical(1))]) if (any(abs(d[[c]] - round(d[[c]])) > 1e-9, na.rm = TRUE)) d[[c]] <- signif(d[[c]], digits + 1)
+  d
+}
+fmt_p <- function(p) { p <- suppressWarnings(as.numeric(p)); ifelse(is.na(p), "", ifelse(p < 0.001, "<0.001", formatC(p, format = "f", digits = 3))) }
+dt <- function(d, options = list()) {
+  pc <- grep("^p-value$|^p$", names(d))
+  for (c in pc) d[[c]] <- if (is.numeric(d[[c]])) fmt_p(d[[c]]) else d[[c]]
+  num <- names(d)[vapply(d, is.numeric, logical(1))]
+  ints <- num[vapply(num, function(c) all(is.na(d[[c]]) | abs(d[[c]] - round(d[[c]])) < 1e-9), logical(1))]
+  dec <- setdiff(num, ints)
+  w <- datatable(d, rownames = FALSE, fillContainer = FALSE,
+                 options = modifyList(list(pageLength = 10, scrollX = TRUE, dom = "ftip", autoWidth = FALSE), options))
+  if (length(ints)) w <- formatRound(w, ints, digits = 0)
+  if (length(dec)) w <- formatSignif(w, dec, digits = 3)
+  w
+}
+note <- function(...) tags$p(class = "text-muted", style = "font-size: 0.92rem; margin-top: 0.6rem;", ...)
+# a short explanation of a table, taken from the data dictionary
+explain <- function(file) {
+  t <- D$tables[D$tables$file == file, ]
+  if (!nrow(t)) return(NULL)
+  note(t$description)
+}
 
-# ---------------------------------------------------------------- UI
+# ---------------------------------------------------------------- headline numbers
+HEAD <- list(
+  sensors = D$regions$sensors[D$regions$region == "All regions"],
+  slope = with(D$trends, slope_per_year[grouping == "Region" & group == "All regions" & metric == "abs" & model == "Age only"]),
+  km = with(D$km_med, median_years[grouping == "Region" & group != "All regions" & !is.na(median_years)]))
+
+# ---------------------------------------------------------------- page text
 about_md <- "
-**What this site shows.** Results from an analysis of how low-cost PurpleAir PM2.5 sensors change as they age, for
+#### About this site
+
+This site accompanies a study of how low-cost PurpleAir PM2.5 sensors change as they get older. It covers
 34,781 outdoor sensors in four regions: the contiguous United States (CONUS), India, Africa and South America.
-Each sensor has two laser channels (A and B) that measure the same air; when they drift apart, data quality falls.
+Each sensor carries two laser channels, A and B, that measure the same air. When the two channels drift apart,
+the readings become less trustworthy, so the gap between them is a practical measure of sensor health.
 
-**Sensor age** is the time since a sensor's first valid observation, including any time it was offline.
+A sensor's **age** is the time since its first valid observation, including any time it later spent offline.
 
-**Only summary results are shown.** No sensor-level data, identifiers or locations are published here. Any result
-for a group of fewer than 10 sensors is left out, and map cells with fewer than 10 sensors are shown only as \"1–9\".
+The site shows **summary results only**. It contains no PurpleAir measurements, sensor identifiers or sensor
+locations. Results for groups of fewer than 10 sensors are left out, and map cells with fewer than 10 sensors
+appear as small grey dots without a count.
 
-**Region definitions.** A sensor is included only if every 30-day period of its record lies inside one region
-(CONUS: the contiguous United States; Africa and South America: the continents; India: India). Sensors in nearby
-countries that fell inside the download boxes, and 18 sensors moved between regions, are excluded (see Sensors tab).
+A sensor is included only if it stayed inside one region for its entire record. Sensors in neighbouring countries
+that happened to fall inside the download areas, and sensors that were moved from one region to another, were left
+out. The Data & methods tab lists them by country.
+"
+methods_md <- "
+#### Definitions
+
+**Channel disagreement** is the absolute difference between the two channels, |A−B|, in µg/m³. **Relative divergence**
+expresses the same gap as a share of the average reading, 2|A−B|/(A+B).
+
+An hour is **flagged** when the two channels differ by more than 5 µg/m³ and the relative divergence is also above
+that sensor's own 85th percentile. The second condition keeps sensors in very polluted places from being flagged
+simply because their readings are high.
+
+**Removing the seasonal cycle.** Many CONUS sensors were installed between June and October, so a given age tends to
+fall in the same season for many of them. That creates a yearly wave in the age curves that has nothing to do with
+aging. The slopes marked *age plus month* add calendar-month effects for each region, and the curves use a 12-month
+moving average to smooth the wave out.
+
+**The fixed panel** follows only the 2,234 sensors that were still reporting at 5.5 years of age. Because the same
+sensors contribute at every age, a rise in their curve cannot be caused by weaker sensors dropping out early.
+
+**GEOS-CF and ERA5-Land.** GEOS-CF is a global atmospheric composition model and ERA5-Land is a weather reanalysis.
+Differences between PurpleAir and these products help track drift, but they are not regulatory measurements.
+
+**Confidence intervals** allow for the fact that each sensor contributes many measurements. Results for fewer than
+10 sensors are not shown.
 "
 
+card_plot <- function(title, ..., foot = NULL) card(full_screen = TRUE, card_header(title), card_body(fillable = FALSE, ...), foot)
+tcard <- function(title, ...) card(card_header(title), card_body(fillable = FALSE, ...))
+
+# ---------------------------------------------------------------- UI
 ui <- page_navbar(
   title = "PurpleAir sensor aging",
-  theme = bs_theme(version = 5, primary = "#257de0", base_font = font_collection("Inter", "Helvetica Neue", "Arial", "sans-serif")),
+  fillable = FALSE,
+  theme = bs_theme(version = 5, primary = "#257de0", "font-size-base" = "1rem",
+                   base_font = font_collection("Inter", "Helvetica Neue", "Arial", "sans-serif")),
+  header = tags$style(HTML(".card { margin-bottom: 1.25rem; } .card-header { font-weight: 600; font-size: 1.05rem; }
+                            .bslib-value-box .value-box-value { font-size: 1.8rem; } .container-fluid { max-width: 1500px; }")),
+
   nav_panel("Overview",
     layout_columns(col_widths = c(3, 3, 3, 3),
-      value_box("Sensors", fmtn(D$regions$sensors[D$regions$region == "All regions"]), "in four regions"),
-      value_box("Channel disagreement", paste0("+", fmt(HEAD$slope, 2), " µg/m³"), "per year of age, all regions"),
-      value_box("Calibration", "within 0.5 µg/m³", "EPA-correction bias, ages 0–5 (CONUS)"),
-      value_box("Half offline by", paste0(fmt(min(HEAD$km), 1), "–", fmt(max(HEAD$km), 1), " years"), "depending on region")),
-    card(card_header("Main findings"),
-      tags$ol(
-        tags$li(tags$b("The two channels drift apart with age, in every region. "), "Channel disagreement (|A−B|) and the share of flagged hours rise with sensor age, and the rise holds after removing the seasonal cycle and within one fixed set of sensors that reported for at least 5.5 years."),
-        tags$li(tags$b("The U.S. EPA correction holds for at least five years. "), "Against collocated regulatory monitors in CONUS, the corrected readings stay within about 0.5 µg/m³ through age 5. Beyond five years the data are thin (68 sensors) and the estimate depends on a few monitors."),
-        tags$li(tags$b("Sensors drop out early, and unevenly. "), "Half of sensors stop reporting within about a year in India and Africa, and within three and a half years in CONUS (Dropout tab)."),
-        tags$li(tags$b("Heavy smoke and dust leave a mark. "), "The more PM2.5 above 35 µg/m³ a sensor saw in the previous 28 days, the more its channels disagree in the following week, even compared with the same sensor's own clean weeks. Most persistent degradation episodes end in recovery."))),
-    card(card_header("Where the sensors are"), plotOutput("map", height = "430px"),
-         note("Sensors per 1-degree grid cell. Cells with fewer than 10 sensors are drawn small and grey, without a count.")),
-    card(card_header("About these results"), markdown(about_md))),
+      value_box("Sensors analysed", fmtn(HEAD$sensors), "across four regions"),
+      value_box("Channel disagreement", paste0("+", fmt(HEAD$slope, 2), " µg/m³"), "added for each year of sensor age"),
+      value_box("U.S. EPA correction", "Within 0.5 µg/m³", "of regulatory monitors for the first five years"),
+      value_box("Half of sensors offline", paste0(fmt(min(HEAD$km), 1), " to ", fmt(max(HEAD$km), 1), " years"), "depending on the region")),
+    card_plot("Where the sensors are", plotOutput("map", height = "620px"),
+      foot = card_footer(note("Each dot is a 1-degree cell, roughly 100 km across, sized by the number of sensors in it. Cells with fewer than 10 sensors are drawn as small grey dots and carry no count."))),
+    tcard("Main findings",
+      tags$ol(style = "line-height: 1.6;",
+        tags$li(tags$b("The two channels drift apart as sensors age, in every region. "),
+                "Both the gap between the channels and the share of flagged hours grow with age. The rise remains after the seasonal cycle is removed, and it also appears in a fixed group of sensors that kept reporting for more than five years."),
+        tags$li(tags$b("The U.S. EPA correction keeps working for at least five years. "),
+                "In CONUS, corrected readings stay within about 0.5 µg/m³ of nearby regulatory monitors through age five. Older sensors are scarce, and their estimate leans heavily on a few monitors, so it is less certain."),
+        tags$li(tags$b("Many sensors stop reporting early, and how early depends on the region. "),
+                "Half of the sensors had stopped sending data within about a year in India and Africa, compared with about three and a half years in CONUS."),
+        tags$li(tags$b("Heavy pollution leaves a mark that usually fades. "),
+                "The more high PM2.5 a sensor saw over the previous four weeks, the further its channels drift apart in the following week, even compared with the same sensor's own clean weeks. Most sensors that degraded for a long stretch later recovered."))),
+    card(markdown(about_md))),
 
   nav_panel("Aging",
-    layout_sidebar(
-      sidebar = sidebar(width = 320,
+    layout_sidebar(fillable = FALSE,
+      sidebar = sidebar(width = 330, open = "always",
         selectInput("ag_metric", "Measure", METRICS),
         radioButtons("ag_grouping", "Compare by", c("Region", "Climate zone", "Region × climate zone", "Fixed panel")),
-        selectInput("ag_group", "Group", NULL),
-        radioButtons("ag_model", "Slope model", c("Age + month-of-year (removes the seasonal cycle)" = "Age + month-of-year", "Age only" = "Age only")),
-        note("Climate zones are Köppen-Geiger 1991–2020 classes; only sensors that stayed in one zone are used.")),
-      card(card_header(textOutput("ag_title")), plotOutput("ag_curve", height = "340px", hover = hoverOpts("ag_hover", delay = 80)),
-           uiOutput("ag_hover_txt"),
-           note("Grey: 30-day means. Colour: 12-month centred mean, which removes the seasonal cycle. Sensor age = years since first observation. Ages with fewer than 10 sensors are not shown.")),
-      card(card_header(textOutput("ag_forest_title")), plotOutput("ag_forest", height = "auto"),
-           note("Point and 95% confidence interval, clustered by sensor. For flagged hours the slope is an odds ratio (1 = no change).")),
-      card(card_header("Table"), DTOutput("ag_table")))),
+        selectInput("ag_group", "Group to plot", NULL),
+        radioButtons("ag_model", "Slope estimate", c("Age plus month (seasonal cycle removed)" = "Age + month-of-year", "Age only" = "Age only")),
+        note("Climate zones follow the Köppen-Geiger classification for 1991 to 2020. Only sensors that stayed in one zone throughout are used.")),
+      card_plot(textOutput("ag_title", inline = TRUE),
+        plotOutput("ag_curve", height = "430px", hover = hoverOpts("ag_hover", delay = 80, nullOutside = FALSE)), uiOutput("ag_hover_txt"),
+        foot = card_footer(note("The grey line is the 30-day average and the coloured line is a 12-month moving average, which smooths out the seasonal cycle. Ages with fewer than 10 sensors are not shown."))),
+      card_plot(textOutput("ag_forest_title", inline = TRUE), plotOutput("ag_forest", height = "auto"),
+        foot = card_footer(note("Each point is the estimated change per year of age, with its 95% confidence interval. For flagged hours the estimate is an odds ratio, so 1 means no change. The highlighted point is the group plotted above."))),
+      tcard("The same results as a table", explain("age_trends.csv"), DTOutput("ag_table")))),
 
   nav_panel("Dropout",
     layout_columns(col_widths = c(7, 5),
-      card(card_header("Share of sensors still reporting"), plotOutput("km", height = "380px", hover = hoverOpts("km_hover", delay = 80)), uiOutput("km_hover_txt"),
-           note("Kaplan-Meier estimate. A sensor counts as offline after its last observation; curves stop when fewer than 10 sensors remain at risk. All regions together follow CONUS closely and are listed in the table below.")),
-      card(card_header("Time to a sustained flagged rate"), plotOutput("eff", height = "300px"),
-           radioButtons("eff_thr", NULL, c("5% of hours flagged" = 0.05, "10% of hours flagged" = 0.1), inline = TRUE),
-           note("Median years until a sensor's flagged-hour rate first stays above the threshold; 95% CI. Missing: median not reached."))),
+      card_plot("Share of sensors still reporting", plotOutput("km", height = "440px", hover = hoverOpts("km_hover", delay = 80, nullOutside = FALSE)), uiOutput("km_hover_txt"),
+        foot = card_footer(note("A Kaplan-Meier estimate. A sensor counts as offline after its last observation, and each curve stops once fewer than 10 sensors remain. The four regions together follow the CONUS curve closely, so that curve is listed in the table below instead."))),
+      card_plot("Time until flagged hours become common",
+        radioButtons("eff_thr", NULL, c("5% of hours flagged" = 0.05, "10% of hours flagged" = 0.1), inline = TRUE),
+        plotOutput("eff", height = "360px"),
+        foot = card_footer(note("The typical sensor age at which a sensor's share of flagged hours first rises above the threshold and stays there, with a 95% confidence interval. A missing point means fewer than half of the sensors ever reached it.")))),
     layout_columns(col_widths = c(6, 6),
-      card(card_header("Median time to going offline"), radioButtons("km_grouping", NULL, c("Region", "Climate zone", "Region × climate zone"), inline = TRUE), DTOutput("km_table")),
-      card(card_header("Does early disagreement predict dropout?"), DTOutput("hr_table"),
-           note("Hazard ratio for going offline, comparing a sensor at the 90th with one at the 10th percentile of each measure in its first 10,000 hours."))),
-    card(card_header("Recovery from persistent degradation"), DTOutput("rec_table"))),
+      tcard("Typical time before a sensor stops reporting",
+        radioButtons("km_grouping", NULL, c("Region", "Climate zone", "Region × climate zone"), inline = TRUE),
+        explain("survival_medians.csv"), DTOutput("km_table")),
+      tcard("Early warning signs of dropout",
+        note("Each row compares a sensor at the 90th percentile of an early-life measure with one at the 10th percentile, using the first 10,000 hours (about 14 months) of its record. A hazard ratio above 1 means the sensor tends to stop reporting sooner."), DTOutput("hr_table"))),
+    tcard("Recovery after lasting degradation", explain("recovery.csv"), DTOutput("rec_table"))),
 
   nav_panel("High PM",
     layout_columns(col_widths = c(6, 6),
-      card(card_header("Disagreement in the week after high-PM periods"),
-           radioButtons("band_region", NULL, REG_ORDER, inline = TRUE),
-           radioButtons("band_view", NULL, c("Mean |A−B| next 7 days" = "abs", "Difference from the same sensor's no-exposure weeks" = "within"), inline = TRUE),
-           plotOutput("bands", height = "330px"),
-           note("Bands: cumulative PM2.5 above 35 µg/m³ over the prior 28 days (µg/m³-days). 95% CI clustered by sensor.")),
-      card(card_header("Cumulative burden versus sharp spikes"),
-           layout_columns(col_widths = c(6, 6),
-             selectInput("jm_grouping", "Compare by", c("Region", "Climate zone", "Region × climate zone")),
-             selectInput("jm_outcome", "Outcome", NULL)),
-           selectInput("jm_group", "Group", NULL),
-           plotOutput("joint", height = "300px"),
-           note("Joint models, 28-day window: change in the outcome over the next week per +100 µg/m³-days of cumulative burden and per +10 µg/m³ of the sharpest spike, each adjusted for the other. 95% CI."))),
-    card(card_header("Western fire season versus the rest of the year (CONUS)"), DTOutput("fire_table")),
-    card(card_header("All joint-model results for the selected grouping"), DTOutput("jm_table"))),
+      card_plot("Disagreement in the week after high-PM periods",
+        radioButtons("band_region", NULL, REG_ORDER, inline = TRUE),
+        radioButtons("band_view", NULL, c("Average |A−B| over the next 7 days" = "abs", "Change compared with the same sensor's clean weeks" = "within"), inline = TRUE),
+        plotOutput("bands", height = "420px"),
+        foot = card_footer(note("Exposure is the total PM2.5 above 35 µg/m³ over the previous 28 days, in µg/m³-days. The number under each band is the count of sensor-days. Bars show 95% confidence intervals."))),
+      card_plot("Long exposure versus short spikes",
+        layout_columns(col_widths = c(6, 6), selectInput("jm_grouping", "Compare by", c("Region", "Climate zone", "Region × climate zone")), selectInput("jm_outcome", "Outcome in the following week", NULL)),
+        selectInput("jm_group", "Group", NULL, width = "100%"),
+        plotOutput("joint", height = "380px"),
+        foot = card_footer(note("Each model includes both the total PM2.5 above the threshold over the previous 28 days and the single highest day, so each effect is adjusted for the other. Blue shows the effect of 100 more µg/m³-days of total exposure and orange the effect of a spike 10 µg/m³ higher.")))),
+    tcard("Fire season in the United States", explain("wildfire_season.csv"), DTOutput("fire_table")),
+    tcard("All long-exposure and short-spike results for the chosen grouping", explain("highpm_joint_models.csv"), DTOutput("jm_table"))),
 
   nav_panel("Calibration (CONUS)",
     layout_columns(col_widths = c(7, 5),
-      card(card_header("Bias of corrected readings against EPA monitors, by sensor age"), plotOutput("cal_bias", height = "360px"),
-           note("Corrected PurpleAir minus collocated regulatory monitor (µg/m³); 95% CI clustered by sensor. 'EPA national correction' is the fixed U.S. correction; 'Static fit' is a correction fitted once to all ages.")),
-      card(card_header("Sample by age"), DTOutput("cal_n"))),
+      card_plot("Calibration error by sensor age", plotOutput("cal_bias", height = "430px"),
+        foot = card_footer(note("Each point is the average of corrected PurpleAir minus a nearby regulatory monitor, with a 95% confidence interval. The grey band marks ±0.5 µg/m³. The EPA national correction is the fixed U.S. equation, and the static fit is one correction fitted to sensors of all ages."))),
+      tcard("Calibration data at each age",
+        note("Few sensors with monitor data are older than five years, and a large share of their hours comes from one monitor. Results for that group should be read with care."), DTOutput("cal_n"))),
     layout_columns(col_widths = c(6, 6),
-      card(card_header("Errors of correction strategies by age"), DTOutput("cal_strat")),
-      card(card_header("What explains calibration residuals"), DTOutput("cal_var"),
-           note("Share of residual variance after a static correction. Sensor age explains far less than which sensor it is.")))),
+      tcard("How well different corrections work at each age", explain("calibration_strategy_errors.csv"), DTOutput("cal_strat")),
+      tcard("What drives the remaining calibration error",
+        note("After one correction is applied to every sensor, some hourly error remains. This table splits it by source. Sensor identity is each sensor's own constant offset, known in statistics as a sensor fixed effect. It captures differences between individual sensors that persist over time, such as a unit that always reads slightly high. Sensor identity explains about 6% of the remaining error, while sensor age explains less than 0.3%. Most of the error is hour-to-hour variation that no correction can remove."), DTOutput("cal_var")))),
 
   nav_panel("Data & methods",
-    card(card_header("Download the summary tables"),
-         selectInput("dl_file", "Table", FILES), downloadButton("dl", "Download CSV"), tags$hr(), DTOutput("dl_preview")),
-    card(card_header("Region restriction"), DTOutput("restr"), tags$br(), DTOutput("dropped")),
-    card(card_header("Notes"), markdown("
-- **Flagged hour:** |A−B| > 5 µg/m³ and the relative divergence 2|A−B|/(A+B) above the sensor's own 85th percentile.
-- **Season adjustment:** many CONUS sensors were installed in June to October, so a given age falls in the same season for many sensors. Slopes 'with month-of-year' add region-specific calendar-month effects; curves use a 12-month centred mean.
-- **Fixed panel:** sensors still reporting at 5.5 years, followed from first observation, so the same sensors contribute at every age.
-- **Model and reanalysis comparisons:** GEOS-CF is a global atmospheric composition model and ERA5-Land a reanalysis; differences from them track drift but are not regulatory measurements.
-- **Suppression:** results for fewer than 10 sensors are not shown.
-")))
+    layout_columns(col_widths = c(5, 7),
+      tcard("Download the summary tables",
+        selectInput("dl_file", "Table", TABLE_CHOICES, width = "100%"),
+        uiOutput("dl_desc"),
+        downloadButton("dl", "Download this table (CSV)", class = "btn-primary"),
+        tags$div(style = "height: 0.6rem;"),
+        downloadButton("dl_dict", "Download the full data dictionary (CSV)"),
+        tags$hr(), tags$h6("What each column means"), tableOutput("dl_cols")),
+      tcard("Preview", DTOutput("dl_preview"))),
+    card(markdown(methods_md)),
+    layout_columns(col_widths = c(6, 6),
+      tcard("Sensors kept in each region", explain("region_restriction.csv"), DTOutput("restr")),
+      tcard("Sensors left out, by country", DTOutput("dropped"))))
 )
 
 # ---------------------------------------------------------------- server
@@ -160,59 +230,61 @@ server <- function(input, output, session) {
     w <- map_data("world")
     c <- D$cells; c$lon <- c$lon_cell + 0.5; c$lat <- c$lat_cell + 0.5
     big <- c[!is.na(c$sensors), ]; small <- c[is.na(c$sensors), ]
-    ggplot() + geom_polygon(data = w, aes(long, lat, group = group), fill = "#f2f2f2", colour = "white", linewidth = 0.15) +
-      geom_point(data = small, aes(lon, lat), colour = "#b5b5b5", size = 0.6) +
-      geom_point(data = big, aes(lon, lat, size = sensors, colour = region), alpha = 0.85) +
-      scale_size_area(max_size = 7, breaks = c(10, 100, 1000), labels = fmtn, name = "Sensors per cell") +
-      scale_colour_manual(values = REG, guide = "none") +
-      coord_quickmap(xlim = c(-128, 95), ylim = c(-48, 52), expand = FALSE) + theme_void(base_size = 13) +
-      theme(legend.position = "bottom", legend.justification = "left")
+    ggplot() + geom_polygon(data = w, aes(long, lat, group = group), fill = "#efefef", colour = "white", linewidth = 0.2) +
+      geom_point(data = small, aes(lon, lat), colour = "#b5b5b5", size = 0.9) +
+      geom_point(data = big, aes(lon, lat, size = sensors, colour = region), alpha = 0.8) +
+      scale_size_area(max_size = 9, breaks = c(10, 100, 1000), labels = fmtn, name = "Sensors per cell") +
+      scale_colour_manual(values = REG, name = NULL) + guides(colour = guide_legend(override.aes = list(size = 4))) +
+      coord_quickmap(xlim = c(-130, 96), ylim = c(-47, 51), expand = FALSE) + theme_void(base_size = 15) +
+      theme(legend.position = "bottom", legend.box = "horizontal", legend.justification = "center")
   }, res = 96)
 
   # ---- aging
   observeEvent(input$ag_grouping, {
-    g <- sort(unique(D$curves$group[D$curves$grouping == input$ag_grouping]))
-    if (input$ag_grouping == "Region") g <- intersect(REG_ORDER, g)
+    g <- unique(D$curves$group[D$curves$grouping == input$ag_grouping])
+    g <- if (input$ag_grouping == "Region") intersect(REG_ORDER, g) else sort(g)
     updateSelectInput(session, "ag_group", choices = g, selected = g[1])
   })
   ag_curve_d <- reactive({
     req(input$ag_group)
     d <- D$curves[D$curves$grouping == input$ag_grouping & D$curves$group == input$ag_group & D$curves$metric == input$ag_metric, ]
-    m <- METRIC_MULT[[input$ag_metric]]; d$mean_30day <- d$mean_30day * m; d$mean_12month_centred <- d$mean_12month_centred * m; d
+    m <- METRIC_MULT[[input$ag_metric]]; d$mean_30day <- d$mean_30day * m; d$mean_12month_centred <- d$mean_12month_centred * m
+    d
   })
-  output$ag_title <- renderText(paste0(names(METRICS)[METRICS == input$ag_metric], " by sensor age: ", input$ag_group))
+  output$ag_title <- renderText(paste0(names(METRICS)[METRICS == input$ag_metric], " by sensor age, ", input$ag_group))
   output$ag_curve <- renderPlot({
-    d <- ag_curve_d(); validate(need(nrow(d) > 0, "No results for this group and measure (fewer than 10 sensors)."))
+    d <- ag_curve_d(); validate(need(nrow(d) > 0, "There are no results for this group and measure, usually because fewer than 10 sensors contribute."))
     col <- if (input$ag_group %in% names(REG)) REG[[input$ag_group]] else "#257de0"
-    ggplot(d, aes(age_years)) + geom_line(aes(y = mean_30day), colour = AXIS, linewidth = 0.5) +
-      geom_line(aes(y = mean_12month_centred), colour = col, linewidth = 1.3, na.rm = TRUE) +
+    ggplot(d, aes(age_years)) + geom_line(aes(y = mean_30day), colour = AXIS, linewidth = 0.6) +
+      geom_line(aes(y = mean_12month_centred), colour = col, linewidth = 1.5, na.rm = TRUE) +
       scale_x_continuous(breaks = 0:9) + labs(x = "Sensor age (years since first observation)", y = METRIC_Y[[input$ag_metric]]) + theme_pa()
   }, res = 96)
   output$ag_hover_txt <- renderUI({
-    h <- input$ag_hover; d <- ag_curve_d(); if (is.null(h) || !nrow(d)) return(note("Hover over the chart to read values."))
+    h <- input$ag_hover; d <- ag_curve_d()
+    if (is.null(h) || is.null(h$x) || !nrow(d)) return(note("Move the pointer over the chart to read the values at any age."))
     r <- d[which.min(abs(d$age_years - h$x)), ]
-    note(sprintf("Age %.1f years: 30-day mean %s; 12-month mean %s; %s sensors.", r$age_years, fmt(r$mean_30day, 2),
-                 ifelse(is.na(r$mean_12month_centred), "–", fmt(r$mean_12month_centred, 2)), fmtn(r$sensors)))
+    note(sprintf("At %.1f years the 30-day average is %s and the 12-month average is %s, based on %s sensors.", r$age_years, fmt(r$mean_30day, 2),
+                 ifelse(is.na(r$mean_12month_centred), "not available", fmt(r$mean_12month_centred, 2)), fmtn(r$sensors)))
   })
   ag_tr <- reactive({
     d <- D$trends[D$trends$grouping == input$ag_grouping & D$trends$metric == input$ag_metric & D$trends$model == input$ag_model, ]
-    if (input$ag_grouping == "Region") d <- d[order(match(d$group, REG_ORDER)), ] else d <- d[order(-d$slope_per_year), ]
-    d
+    if (input$ag_grouping == "Region") d[order(match(d$group, REG_ORDER)), ] else d[order(-d$slope_per_year), ]
   })
-  output$ag_forest_title <- renderText(paste0("Age slope by ", tolower(input$ag_grouping), " (", input$ag_model, ")"))
+  output$ag_forest_title <- renderText(paste0("Change per year of age, by ", tolower(input$ag_grouping)))
   output$ag_forest <- renderPlot({
-    d <- ag_tr(); validate(need(nrow(d) > 0, "No results."))
+    d <- ag_tr(); validate(need(nrow(d) > 0, "There are no results for this choice."))
     d$group <- factor(d$group, rev(unique(d$group))); d$sel <- d$group == input$ag_group
     null <- if (input$ag_metric == "flag") 1 else 0
     ggplot(d, aes(slope_per_year, group)) + geom_vline(xintercept = null, colour = AXIS) +
-      geom_errorbarh(aes(xmin = lwr, xmax = upr, colour = sel), height = 0, linewidth = 0.7) +
-      geom_point(aes(colour = sel), size = 2.4) + scale_colour_manual(values = c(`FALSE` = INK, `TRUE` = "#257de0"), guide = "none") +
+      geom_errorbarh(aes(xmin = lwr, xmax = upr, colour = sel), height = 0, linewidth = 0.8) +
+      geom_point(aes(colour = sel), size = 2.8) + scale_colour_manual(values = c(`FALSE` = INK, `TRUE` = "#257de0"), guide = "none") +
       labs(x = SLOPE_X[[input$ag_metric]], y = NULL) + theme_pa()
-  }, res = 96, height = function() 90 + 24 * max(1, nrow(ag_tr())))
+  }, res = 96, height = function() 110 + 30 * max(1, nrow(ag_tr())))
   output$ag_table <- renderDT({
     d <- ag_tr()[, c("group", "model", "slope_per_year", "lwr", "upr", "p", "sensors")]
-    names(d) <- c("Group", "Model", if (input$ag_metric == "flag") "Odds ratio per year" else "Slope per year", "95% CI low", "95% CI high", "p", "Sensors")
-    dt(round_df(d))
+    d$model <- ifelse(d$model == "Age only", "Age only", "Age plus month")
+    names(d) <- c("Group", "Estimate", if (input$ag_metric == "flag") "Odds ratio per year" else "Change per year", "95% CI, lower", "95% CI, upper", "p-value", "Sensors")
+    dt(d)
   })
 
   # ---- dropout
@@ -220,99 +292,121 @@ server <- function(input, output, session) {
     d <- D$km[D$km$region != "All regions", ]; d$region <- factor(d$region, REG_ORDER)
     ends <- do.call(rbind, lapply(split(d, d$region), function(z) z[which.max(z$years), ]))
     ggplot(d, aes(years, 100 * still_reporting, colour = region)) + geom_hline(yintercept = 50, linetype = 2, colour = INK2, linewidth = 0.4) +
-      geom_step(linewidth = 1.1) + geom_text(data = ends, aes(label = region), hjust = -0.08, size = 4, fontface = "bold", show.legend = FALSE) +
-      scale_colour_manual(values = REG, name = NULL) + scale_x_continuous(breaks = 0:9, expand = expansion(mult = c(0, 0.2))) +
+      geom_step(linewidth = 1.2) + geom_text(data = ends, aes(label = region), hjust = -0.08, size = 4.6, fontface = "bold", show.legend = FALSE) +
+      scale_colour_manual(values = REG) + scale_x_continuous(breaks = 0:9, expand = expansion(mult = c(0, 0.22))) +
       labs(x = "Sensor age (years)", y = "Still reporting (%)") + theme_pa() + theme(legend.position = "none")
   }, res = 96)
   output$km_hover_txt <- renderUI({
-    h <- input$km_hover; if (is.null(h)) return(note("Hover over the chart to read values."))
-    out <- vapply(intersect(REG_ORDER, unique(D$km$region)), function(r) {
+    h <- input$km_hover
+    if (is.null(h) || is.null(h$x)) return(note("Move the pointer over the chart to read the share still reporting at any age."))
+    out <- vapply(setdiff(intersect(REG_ORDER, unique(D$km$region)), "All regions"), function(r) {
       z <- D$km[D$km$region == r & D$km$years <= h$x, ]; if (!nrow(z)) return(NA_character_)
       sprintf("%s %s%%", r, fmt(100 * z$still_reporting[nrow(z)], 0)) }, character(1))
-    note(sprintf("At %.1f years still reporting: %s", h$x, paste(na.omit(out), collapse = " · ")))
+    note(sprintf("At %.1f years, the share still reporting is %s.", max(h$x, 0), paste(na.omit(out), collapse = ", ")))
   })
   output$eff <- renderPlot({
     d <- D$eff[abs(D$eff$flagged_rate_threshold - as.numeric(input$eff_thr)) < 1e-9, ]
     d$region <- factor(d$region, rev(REG_ORDER))
-    ggplot(d, aes(median_years, region, colour = region)) + geom_errorbarh(aes(xmin = median_lwr, xmax = median_upr), height = 0, linewidth = 0.8, na.rm = TRUE) +
-      geom_point(size = 3, na.rm = TRUE) + geom_text(aes(label = ifelse(is.na(median_years), "not reached", paste0(fmt(median_years, 1), " y"))), vjust = -1, size = 3.8, colour = INK, na.rm = FALSE) +
-      scale_colour_manual(values = REG, guide = "none") + scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.08))) +
-      labs(x = "Years", y = NULL) + theme_pa()
+    ggplot(d, aes(median_years, region, colour = region)) +
+      geom_errorbarh(aes(xmin = median_lwr, xmax = median_upr), height = 0, linewidth = 0.9, na.rm = TRUE) +
+      geom_point(size = 3.4, na.rm = TRUE) +
+      geom_text(aes(x = ifelse(is.na(median_years), 0, median_years), label = ifelse(is.na(median_years), "not reached", paste0(fmt(median_years, 1), " years"))),
+                vjust = -1.1, hjust = ifelse(is.na(d$median_years), 0, 0.5), size = 4.4, colour = INK) +
+      scale_colour_manual(values = REG, guide = "none") + scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.1))) +
+      scale_y_discrete(expand = expansion(add = c(0.6, 0.9))) + labs(x = "Sensor age (years)", y = NULL) + theme_pa()
   }, res = 96)
   output$km_table <- renderDT({
     d <- D$km_med[D$km_med$grouping == input$km_grouping, c("group", "sensors", "went_offline", "median_years", "median_lwr", "median_upr")]
-    names(d) <- c("Group", "Sensors", "Went offline", "Median years", "95% CI low", "95% CI high"); dt(round_df(d, 2))
+    names(d) <- c("Group", "Sensors", "Stopped reporting", "Median age at stopping (years)", "95% CI, lower", "95% CI, upper"); dt(d)
   })
   output$hr_table <- renderDT({
     d <- D$hr[, c("region", "measure", "sensors", "hr_p90_vs_p10", "hr_p90_vs_p10_lwr", "hr_p90_vs_p10_upr", "p")]
-    names(d) <- c("Region", "Early-life measure", "Sensors", "Hazard ratio (90th vs 10th pct)", "95% CI low", "95% CI high", "p"); dt(round_df(d))
+    names(d) <- c("Region", "Early-life measure", "Sensors", "Hazard ratio, 90th vs 10th percentile", "95% CI, lower", "95% CI, upper", "p-value"); dt(d)
   })
   output$rec_table <- renderDT({
-    d <- D$recovery; names(d) <- c("Region", "Persistently degraded sensors", "Recovered", "Recovered (%)", "Median onset (years of age)"); dt(round_df(d, 2))
+    d <- D$recovery; names(d) <- c("Region", "Sensors with lasting degradation", "Recovered", "Recovered (%)", "Typical age when it began (years)")
+    dt(d, options = list(dom = "t"))
   })
 
   # ---- high PM
   output$bands <- renderPlot({
-    d <- D$bands[D$bands$region == input$band_region, ]; validate(need(nrow(d) > 0, "No results."))
+    d <- D$bands[D$bands$region == input$band_region, ]; validate(need(nrow(d) > 0, "There are no results for this region."))
     d$band <- factor(d$band, BANDS)
-    if (input$band_view == "abs") { d$y <- d$mean_abs_next7; d$lo <- d$lwr; d$hi <- d$upr; yl <- "Mean |A−B|, next 7 days (µg/m³)" }
-    else { d$y <- d$within_sensor_diff; d$lo <- d$within_lwr; d$hi <- d$within_upr; yl <- "Difference from no-exposure weeks (µg/m³)" }
+    if (input$band_view == "abs") { d$y <- d$mean_abs_next7; d$lo <- d$lwr; d$hi <- d$upr; yl <- "Average |A−B|, next 7 days (µg/m³)" }
+    else { d$y <- d$within_sensor_diff; d$lo <- d$within_lwr; d$hi <- d$within_upr; yl <- "Change from the sensor's clean weeks (µg/m³)" }
     col <- REG[[input$band_region]]
-    ggplot(d, aes(band, y, group = 1)) + geom_hline(yintercept = 0, colour = AXIS) + geom_line(colour = col, linewidth = 0.6, na.rm = TRUE) +
-      geom_errorbar(aes(ymin = lo, ymax = hi), width = 0.15, colour = col, na.rm = TRUE) + geom_point(colour = col, size = 2.8, na.rm = TRUE) +
-      geom_text(aes(label = ifelse(is.na(y), "", fmt(y, 1))), vjust = -1.1, size = 3.8, na.rm = TRUE) +
-      scale_x_discrete(labels = function(x) paste0(sub("More than ", ">", sub(" to ", "–", x)), "\n", fmtk(d$sensor_days[match(x, d$band)]), " days")) +
+    ggplot(d, aes(band, y, group = 1)) + geom_hline(yintercept = 0, colour = AXIS) + geom_line(colour = col, linewidth = 0.7, na.rm = TRUE) +
+      geom_errorbar(aes(ymin = lo, ymax = hi), width = 0.15, colour = col, na.rm = TRUE) + geom_point(colour = col, size = 3.2, na.rm = TRUE) +
+      geom_text(aes(label = ifelse(is.na(y), "", fmt(y, 1))), vjust = -1.2, size = 4.3, na.rm = TRUE) +
+      scale_x_discrete(labels = function(x) paste0(sub("More than ", ">", sub(" to ", "–", x)), "\n", fmtk(d$sensor_days[match(x, d$band)]))) +
       scale_y_continuous(expand = expansion(mult = c(0.05, 0.15))) +
-      labs(x = "Cumulative excess PM2.5, prior 28 days (µg/m³-days)", y = yl) + theme_pa() + theme(panel.grid.major.x = element_blank())
+      labs(x = "Total PM2.5 above 35 µg/m³ over the previous 28 days (µg/m³-days)", y = yl) + theme_pa() + theme(panel.grid.major.x = element_blank())
   }, res = 96)
   observeEvent(input$jm_grouping, {
     d <- D$joint[D$joint$grouping == input$jm_grouping, ]
-    g <- sort(unique(d$group)); if (input$jm_grouping == "Region") g <- intersect(REG_ORDER, g)
+    g <- unique(d$group); g <- if (input$jm_grouping == "Region") intersect(REG_ORDER, g) else sort(g)
     updateSelectInput(session, "jm_group", choices = g, selected = g[1])
-    o <- unique(d$outcome); updateSelectInput(session, "jm_outcome", choices = o, selected = if ("Future |A-B|" %in% o) "Future |A-B|" else o[1])
+    o <- unique(d$outcome); first <- grep("^Next-week \\|A", o, value = TRUE)[1]
+    updateSelectInput(session, "jm_outcome", choices = o, selected = if (!is.na(first)) first else o[1])
   })
   jm_d <- reactive({ req(input$jm_group, input$jm_outcome)
     D$joint[D$joint$grouping == input$jm_grouping & D$joint$group == input$jm_group & D$joint$outcome == input$jm_outcome, ] })
   output$joint <- renderPlot({
-    d <- jm_d(); validate(need(nrow(d) > 0, "No results for this group (fewer than 10 sensors or too few high-PM days)."))
+    d <- jm_d(); validate(need(nrow(d) > 0, "There are no results for this group, usually because it has too few sensors or too few high-PM days."))
     d$thr <- factor(d$threshold, c(">35", ">55", ">100", ">150"))
-    d$what <- ifelse(grepl("Cumulative", d$exposure), "Cumulative burden, per +100 µg/m³-days", "Sharp spike, per +10 µg/m³")
-    ggplot(d, aes(thr, estimate, colour = what)) + geom_hline(yintercept = 0, colour = AXIS) +
-      geom_pointrange(aes(ymin = lwr, ymax = upr), position = position_dodge(width = 0.45), size = 0.5, linewidth = 0.8) +
+    d$what <- factor(ifelse(grepl("^Total", d$exposure), "Total exposure, per 100 µg/m³-days", "Sharpest spike, per 10 µg/m³"),
+                     c("Total exposure, per 100 µg/m³-days", "Sharpest spike, per 10 µg/m³"))
+    null <- if (any(grepl("odds", tolower(d$effect_type)))) 1 else 0
+    ggplot(d, aes(thr, estimate, colour = what)) + geom_hline(yintercept = null, colour = AXIS) +
+      geom_pointrange(aes(ymin = lwr, ymax = upr), position = position_dodge(width = 0.45), size = 0.6, linewidth = 0.9) +
       scale_colour_manual(values = c("#257de0", "#f47230"), name = NULL) + guides(colour = guide_legend(ncol = 1)) +
-      labs(x = "PM2.5 threshold (µg/m³)", y = "Change in next-week outcome") + theme_pa()
+      labs(x = "PM2.5 threshold (µg/m³)", y = if (null == 1) "Odds ratio, next week" else "Change in the next week") + theme_pa()
   }, res = 96)
   output$jm_table <- renderDT({
-    d <- D$joint[D$joint$grouping == input$jm_grouping, c("group", "outcome", "exposure", "threshold", "estimate", "lwr", "upr", "p", "sensors")]
-    names(d) <- c("Group", "Outcome", "Exposure", "Threshold", "Estimate", "95% CI low", "95% CI high", "p", "Sensors"); dt(round_df(d))
+    d <- D$joint[D$joint$grouping == input$jm_grouping, c("group", "outcome", "exposure", "threshold", "effect_type", "estimate", "lwr", "upr", "p", "sensors")]
+    names(d) <- c("Group", "Outcome", "Exposure", "Threshold (µg/m³)", "Type of estimate", "Estimate", "95% CI, lower", "95% CI, upper", "p-value", "Sensors"); dt(d)
   })
   output$fire_table <- renderDT({
-    d <- D$fire; names(d) <- c("Region × season", "Outcome", "Exposure", "Estimate", "95% CI low", "95% CI high", "p", "Sensors"); dt(round_df(d))
+    d <- D$fire; names(d) <- c("Region and season", "Outcome", "Exposure", "Estimate", "95% CI, lower", "95% CI, upper", "p-value", "Sensors")
+    dt(d, options = list(dom = "t", pageLength = 20))
   })
 
   # ---- calibration
   output$cal_bias <- renderPlot({
     d <- D$cal_bias; d$age_bin <- factor(d$age_bin, c("0-1", "1-2", "2-3", "3-4", "4-5", "5+"))
-    d$calibration <- sub(" \\(fixed\\)", "", d$calibration)
+    d$calibration <- ifelse(grepl("EPA", d$calibration), "EPA national correction", "Static fit to all ages")
     ggplot(d, aes(age_bin, bias, colour = calibration)) + annotate("rect", xmin = -Inf, xmax = Inf, ymin = -0.5, ymax = 0.5, fill = "#f2f2f2") +
       geom_hline(yintercept = 0, colour = AXIS) +
-      geom_pointrange(aes(ymin = lwr, ymax = upr), position = position_dodge(width = 0.45), size = 0.5, linewidth = 0.8) +
+      geom_pointrange(aes(ymin = lwr, ymax = upr), position = position_dodge(width = 0.45), size = 0.6, linewidth = 0.9) +
       scale_colour_manual(values = c("#257de0", INK), name = NULL) +
-      labs(x = "Sensor age (years)", y = "Corrected PurpleAir − monitor (µg/m³)") + theme_pa()
+      labs(x = "Sensor age (years)", y = "Corrected PurpleAir minus monitor (µg/m³)") + theme_pa()
   }, res = 96)
-  output$cal_n <- renderDT({ d <- D$cal_n[, c("age_bin", "hours", "n_sensors", "n_monitors", "pct_hours_largest_monitor")]
-    names(d) <- c("Age (years)", "Paired hours", "Sensors", "Monitors", "% hours from largest monitor"); dt(round_df(d, 1), options = list(dom = "t")) })
-  output$cal_strat <- renderDT({ d <- D$cal_strat[, c("strategy", "age_bin", "n_sensors", "bias", "mae", "rmse")]
-    names(d) <- c("Strategy", "Age (years)", "Sensors", "Bias", "MAE", "RMSE"); dt(round_df(d)) })
-  output$cal_var <- renderDT({ d <- D$cal_var; names(d) <- c("Component", "% of residual variance"); dt(round_df(d, 2), options = list(dom = "t")) })
+  output$cal_n <- renderDT({
+    d <- D$cal_n[, c("age_bin", "hours", "n_sensors", "n_monitors", "pct_hours_largest_monitor")]
+    names(d) <- c("Age (years)", "Paired hours", "Sensors", "Monitors", "Hours from the busiest monitor (%)"); dt(d, options = list(dom = "t"))
+  })
+  output$cal_strat <- renderDT({
+    d <- D$cal_strat[, c("strategy", "age_bin", "n_sensors", "bias", "mae", "rmse")]
+    names(d) <- c("Correction strategy", "Age (years)", "Sensors", "Average error (µg/m³)", "Average size of error (µg/m³)", "RMSE (µg/m³)"); dt(d)
+  })
+  output$cal_var <- renderDT({
+    d <- D$cal_var; names(d) <- c("Source of error", "Share of the remaining error (%)"); dt(d, options = list(dom = "t"))
+  })
 
-  # ---- data
+  # ---- data and methods
+  output$dl_desc <- renderUI({ t <- D$tables[D$tables$file == input$dl_file, ]; tags$p(style = "margin-top: 0.4rem;", t$description) })
+  output$dl_cols <- renderTable({
+    d <- D$dict[D$dict$file == input$dl_file, c("column", "description")]; names(d) <- c("Column", "Meaning"); d
+  }, striped = TRUE, width = "100%", spacing = "s")
   output$dl_preview <- renderDT(dt(rd(input$dl_file)))
   output$dl <- downloadHandler(filename = function() input$dl_file, content = function(f) file.copy(file.path("data", input$dl_file), f))
-  output$restr <- renderDT({ d <- D$restriction
-    names(d) <- c("Region", "Sensors kept", "Sensors in download box", "Outside the region for the whole record", "Outside for part of the record", "Moved between regions")
-    dt(d, options = list(dom = "t")) })
-  output$dropped <- renderDT({ d <- D$dropped; names(d) <- c("Region", "Reason", "Country", "Sensors excluded"); dt(d) })
+  output$dl_dict <- downloadHandler(filename = function() "data_dictionary.csv", content = function(f) file.copy(file.path("data", "data_dictionary.csv"), f))
+  output$restr <- renderDT({
+    d <- D$restriction
+    names(d) <- c("Region", "Sensors kept", "Sensors in the download area", "Outside the region throughout", "Outside the region for part of the time", "Moved between regions")
+    dt(d, options = list(dom = "t"))
+  })
+  output$dropped <- renderDT({ d <- D$dropped; names(d) <- c("Region", "Reason", "Country", "Sensors left out"); dt(d) })
 }
 
 shinyApp(ui, server)

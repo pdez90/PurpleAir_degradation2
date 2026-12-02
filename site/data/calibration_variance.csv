@@ -1,8 +1,8 @@
 component,pct_of_residual_variance
-Age bin alone (no other terms),0.24688
-Season (month of year) alone,0.54325
-Sensor identity alone,5.944
-"Season, after sensor",0.52592
-"Age bin, after sensor",0.085464
-"Age bin, after sensor + season",0.08946
-Unexplained after sensor + season + age,93.441
+Sensor age on its own,0.24688
+Calendar month on its own,0.54325
+Sensor identity (each sensor's own constant offset),5.944
+"Calendar month, beyond each sensor's offset",0.52592
+"Sensor age, beyond each sensor's offset",0.085464
+"Sensor age, beyond each sensor's offset and the calendar month",0.08946
+"Everything else, such as hour-to-hour noise and local conditions",93.441

@@ -1,0 +1,22 @@
+file,title,description
+sensors_by_region.csv,Sensors by region,How many sensors each region has and how long they kept reporting.
+region_restriction.csv,Region restriction,"How many sensors from each download area were kept, and why the others were left out."
+region_restriction_dropped.csv,"Sensors left out, by country","The sensors left out of each region, with the reason and the country they were in."
+map_cells_1deg.csv,Sensors per map cell,"Sensor counts on a grid of 1-degree cells, each roughly 100 km across. The table holds no individual sensor locations."
+first_seen_by_month.csv,"Sensors first seen, by month",How many sensors sent their first valid observation in each calendar month.
+age_trends.csv,Change with sensor age,"How much each measure changes per year of sensor age, estimated from monthly sensor averages."
+age_curves.csv,Average by sensor age,"The average of each measure at each sensor age, in steps of 30 days."
+survival_curves.csv,Share of sensors still reporting,"The share of sensors still sending data at each age, from a Kaplan-Meier estimate. Each curve stops once fewer than 10 sensors remain."
+survival_medians.csv,Typical time before a sensor stops reporting,The age by which half of the sensors had stopped sending data.
+time_to_flagged_rate.csv,Time until flagged hours become common,The typical sensor age at which a sensor's share of flagged hours rises above a threshold and stays there.
+recovery.csv,Recovery after lasting degradation,"Sensors whose two channels disagreed for a long stretch, and how many of them later came back into agreement."
+dropout_hazard_ratios.csv,Early warning signs of dropout,"Whether a sensor's behaviour in its first 10,000 hours (about 14 months) predicts that it will stop reporting sooner."
+exposure_bands.csv,Disagreement after high-PM periods,How much the two channels disagree in the week after a sensor has been exposed to high PM2.5. Exposure is the total PM2.5 above 35 µg/m³ over the previous 28 days.
+highpm_joint_models.csv,"Long exposure versus short spikes, by group","Models that ask whether a long stretch of high PM2.5 or a single sharp spike matters more for the following week. Both are in the same model, so each effect is adjusted for the other. The window is the previous 28 days."
+highpm_all_regions_models.csv,High-PM models for all regions together,"Every exposure model fitted to all four regions together, including models with one exposure at a time and three different look-back windows."
+wildfire_season.csv,Fire season in the United States,"The same long-exposure and short-spike models, fitted separately for the western and eastern United States inside and outside the June to October fire season."
+calibration_bias_by_age.csv,Calibration error by sensor age (CONUS),"The difference between corrected PurpleAir readings and a nearby regulatory monitor, by sensor age."
+calibration_coefficients_by_age.csv,Calibration equation fitted at each age,"The calibration equation fitted separately for each age group, with the monitor reading predicted from PurpleAir cf_1 and relative humidity."
+calibration_strategy_errors.csv,How well different corrections work at each age,"The errors of several correction strategies against regulatory monitors, by sensor age. Strategies marked CV were tested on sensors left out of the fitting."
+calibration_sample_by_age.csv,Calibration data at each age,How many hours of paired PurpleAir and monitor readings are available in each age group.
+calibration_variance.csv,What drives the remaining calibration error,"After a single correction is applied to every sensor, some hourly error remains. This table splits that remaining error by its source. Sensor identity means each sensor's own constant offset, which statisticians call a sensor fixed effect."
