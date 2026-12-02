@@ -38,8 +38,8 @@ theme_pa <- function(base = 8) theme_minimal(base_size = base, base_family = FON
   axis.title = element_text(colour = INK2, size = base), panel.grid.minor = element_blank(),
   panel.grid.major = element_line(colour = GRID, linewidth = 0.25), axis.line.x = element_line(colour = AXIS, linewidth = 0.3),
   axis.ticks = element_line(colour = AXIS, linewidth = 0.3), strip.text = element_text(colour = INK, size = base, face = "bold", hjust = 0),
-  plot.title = element_text(size = base + 1, face = "bold", hjust = 0, margin = margin(b = 2)),
-  plot.subtitle = element_text(size = base - 0.5, colour = INK2, hjust = 0, margin = margin(b = 4)),
+  # panel titles and subtitles are not drawn: what each panel shows is said in the figure caption
+  plot.title = element_blank(), plot.subtitle = element_blank(),
   plot.title.position = "plot", legend.position = "none", plot.margin = margin(4, 6, 4, 4),
   plot.tag = element_text(size = base + 2, face = "bold"))
 save_fig <- function(p, name, w = 7.2, h = 5) {
@@ -109,10 +109,17 @@ AGE_MAX <- 5   # main-text curves stop at 5 years: beyond that the curve mixes a
 cu_all <- rd("age_curves.csv")
 cu <- cu_all[group_type %in% c("Global", "Region") & age_years >= 1 / 12 & age_years <= AGE_MAX]
 cu <- cu[n_sensors >= fifelse(group %in% c("Global", "CONUS"), 200L, 30L)]   # drop thinly supported tails
+# 95% bands from figures/age_curve_ci.R (cluster bootstrap over sensors); drawn when that file exists
+ci_file <- file.path(IN, "age_curves_ci.csv")
+if (file.exists(ci_file)) {
+  ci <- fread(ci_file)[, .(group_type, group, metric, age_m, ma12_lwr, ma12_upr)]
+  cu <- merge(cu, ci, by = c("group_type", "group", "metric", "age_m"), all.x = TRUE)
+} else { cu[, `:=`(ma12_lwr = NA_real_, ma12_upr = NA_real_)]; cat("no age_curves_ci.csv: Figure 2 drawn without 95% bands (run figures/age_curve_ci.R)\n") }
 cu[, group := factor(group, REG_ORDER)]
 curve_panel <- function(m, ylab, mult = 1, title, sub) {
-  d <- cu[metric == m]; d[, `:=`(raw = raw * mult, ma12 = ma12 * mult)]
+  d <- cu[metric == m]; d[, `:=`(raw = raw * mult, ma12 = ma12 * mult, ma12_lwr = ma12_lwr * mult, ma12_upr = ma12_upr * mult)]
   ggplot(d, aes(age_years)) + geom_line(aes(y = raw), colour = "#c2c2c2", linewidth = 0.3) +
+    { if (any(is.finite(d$ma12_lwr))) geom_ribbon(data = d[is.finite(ma12_lwr)], aes(ymin = ma12_lwr, ymax = ma12_upr, fill = group), alpha = 0.22) } + scale_fill_manual(values = REG_COL) +
     geom_line(aes(y = ma12, colour = group), linewidth = 0.9, na.rm = TRUE) +
     facet_wrap(~ group, nrow = 1, scales = "free_y", labeller = as_labeller(REG_LAB)) +
     scale_colour_manual(values = REG_COL) + scale_x_continuous(breaks = 0:AGE_MAX, limits = c(0, AGE_MAX)) + scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
