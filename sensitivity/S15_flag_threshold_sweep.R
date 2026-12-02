@@ -16,6 +16,8 @@
 #   fixed_and        : absd > 5 AND rel > t, one t for every sensor (t = 0.1 ... 2)
 #   fixed_or         : absd > 5 OR  rel > t (the Bay Area QC rule is t = 0.7)
 #   abs_only         : absd > x (x = 1 ... 20 ug/m3)
+#   rel_only         : rel > t with no absolute condition (Wallace et al. 2022 use t = 0.4)
+#   Named rules also include Nilson et al. (2022): absd > 5 AND rel > 0.5
 # The sensor_pct_early family is judged on hours after each sensor's first 90 days; every
 # other family is judged twice, on all hours and on that same later sample, so all rules can
 # be compared on equal footing.
@@ -72,6 +74,7 @@ for (smp in c("all", "late")) {
   for (t in seq(0.1, 2, by = 0.05)) {
     out[[length(out) + 1]] <- score(inS & !(d$absd > 5 & d$rel > t), "fixed_and", t, smp)
     out[[length(out) + 1]] <- score(inS & !(d$absd > 5 | d$rel > t), "fixed_or", t, smp)
+    out[[length(out) + 1]] <- score(inS & !(d$rel > t), "rel_only", t, smp)
   }
   for (x in c(1:10, 12, 15, 20)) out[[length(out) + 1]] <- score(inS & !(d$absd > x), "abs_only", x, smp)
 }
@@ -85,18 +88,21 @@ named <- rbind(
   res[family == "none"][, rule := "No flag"],
   res[family == "sensor_pct_full" & abs(param - 0.85) < 1e-9][, rule := "Paper: |A-B| > 5 and rel > sensor's 85th percentile (whole record)"],
   res[family == "sensor_pct_early" & abs(param - 0.85) < 1e-9][, rule := "|A-B| > 5 and rel > sensor's 85th percentile (first 90 days)"],
-  res[family == "fixed_and" & abs(param - 0.7) < 1e-9][, rule := "|A-B| > 5 and rel > 0.7 (fixed)"],
+  res[family == "fixed_and" & abs(param - 0.7) < 1e-9][, rule := "EPA hourly QA: |A-B| > 5 and rel > 0.7 (fixed)"],
+  res[family == "fixed_and" & abs(param - 0.5) < 1e-9][, rule := "Nilson 2022: |A-B| > 5 and rel > 0.5"],
+  res[family == "rel_only" & abs(param - 0.4) < 1e-9][, rule := "Wallace 2022: rel > 0.4 only"],
   res[family == "fixed_or" & abs(param - 0.7) < 1e-9][, rule := "Bay Area: |A-B| > 5 or rel > 0.7"],
   res[family == "abs_only" & param == 5][, rule := "|A-B| > 5 only"])
+named[, lab := c("No flag", "Paper", "First 90 days", "Fixed 0.7", "Nilson", "Wallace", "Bay Area", "|A−B| > 5")[match(rule, unique(rule))]]
 setcolorder(named, "rule"); fwrite(named, file.path(outdir, "flag_threshold_sweep_named_rules.csv"))
-print(named[, .(rule, sample, kept = round(pct_hours_kept, 1), r = round(r, 3), rmse = round(rmse, 2), nrmse = round(nrmse_pct, 1), mae = round(mae, 2), bias = round(bias, 2))])
+print(named[, .(lab, sample, kept = round(pct_hours_kept, 1), r = round(r, 3), rmse = round(rmse, 2), nrmse = round(nrmse_pct, 1), mae = round(mae, 2), bias = round(bias, 2))])
 
 # trade-off figure, on the later sample so every family is comparable
 FAM <- c(sensor_pct_full = "Sensor percentile, whole record", sensor_pct_early = "Sensor percentile, first 90 days",
-         fixed_and = "|A−B| > 5 and fixed threshold", fixed_or = "|A−B| > 5 or fixed threshold", abs_only = "|A−B| only")
+         fixed_and = "|A−B| > 5 and fixed threshold", fixed_or = "|A−B| > 5 or fixed threshold", abs_only = "|A−B| only", rel_only = "Relative difference only")
 pl <- res[sample == "late" & family %in% names(FAM)][, fam := factor(FAM[family], FAM)]
 setorder(pl, fam, pct_hours_kept)
-nm <- named[sample == "late" & !is.na(param)]; nm[, lab := c("Paper", "First 90 days", "Fixed 0.7", "Bay Area", "|A−B| > 5")[match(rule, named[sample == "late" & !is.na(param), rule])]]
+nm <- named[sample == "late" & !is.na(param)]
 base <- res[family == "none" & sample == "late"]
 long <- melt(pl, id.vars = c("fam", "pct_hours_kept"), measure.vars = c("r", "nrmse_pct"))
 nml <- melt(nm, id.vars = c("lab", "pct_hours_kept"), measure.vars = c("r", "nrmse_pct"))
@@ -110,7 +116,7 @@ g <- ggplot(long, aes(pct_hours_kept, value, colour = fam)) +
   geom_point(data = nml, aes(pct_hours_kept, value), inherit.aes = FALSE, shape = 21, size = 2.6, fill = "white", colour = "#191919", stroke = 0.7) +
   geom_text(data = nml, aes(pct_hours_kept, value, label = lab), inherit.aes = FALSE, size = 2.4, hjust = 1.15, vjust = -0.6, family = font) +
   facet_wrap(~ variable, scales = "free_y", nrow = 1) +
-  scale_colour_manual(values = c("#257de0", "#00b894", "#f47230", "#6a4ce2", "#666666"), name = NULL) +
+  scale_colour_manual(values = c("#257de0", "#00b894", "#f47230", "#6a4ce2", "#666666", "#c2185b"), name = NULL) +
   labs(x = "Hours kept after removing flagged hours (%)", y = NULL) +
   theme_minimal(base_size = 8, base_family = font) +
   theme(legend.position = "bottom", panel.grid.minor = element_blank(), strip.text = element_text(face = "bold", hjust = 0)) +
