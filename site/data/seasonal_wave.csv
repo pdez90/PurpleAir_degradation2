@@ -1,0 +1,31 @@
+region,metric,metric_label,yearly_wave_raw,yearly_wave_after_month_adjustment,yearly_wave_after_12month_mean,pct_removed_by_12month_mean
+All regions,abs,|A-B| (µg/m³),0.1368,0.02464,0.0099275,92.743
+Africa,abs,|A-B| (µg/m³),1.2036,1.2749,0.10535,91.248
+CONUS,abs,|A-B| (µg/m³),0.13145,0.016306,0.010239,92.211
+India,abs,|A-B| (µg/m³),1.2642,3.0049,0.49637,60.738
+South America,abs,|A-B| (µg/m³),0.69704,0.53913,0.18858,72.946
+All regions,pct,Relative channel divergence,0.015268,0.0059913,0.0020658,86.47
+Africa,pct,Relative channel divergence,0.039521,0.04139,0.0077358,80.426
+CONUS,pct,Relative channel divergence,0.015737,0.0062058,0.0021308,86.46
+India,pct,Relative channel divergence,0.037205,0.033695,0.010681,71.29
+South America,pct,Relative channel divergence,0.045983,0.036873,0.005921,87.124
+All regions,flag,Flagged hours (fraction),0.00073799,0.00021484,8.0198e-05,89.133
+Africa,flag,Flagged hours (fraction),0.013133,0.012813,0.0021857,83.357
+CONUS,flag,Flagged hours (fraction),0.00087689,0.00036498,0.00010127,88.452
+India,flag,Flagged hours (fraction),0.024812,0.028351,0.0059499,76.021
+South America,flag,Flagged hours (fraction),0.016941,0.018241,0.0015186,91.036
+All regions,pm_geos,PurpleAir − GEOS-CF PM2.5 (µg/m³),0.82002,0.25973,0.0073609,99.102
+Africa,pm_geos,PurpleAir − GEOS-CF PM2.5 (µg/m³),4.5354,4.6343,0.37634,91.702
+CONUS,pm_geos,PurpleAir − GEOS-CF PM2.5 (µg/m³),0.8573,0.24625,0.0087081,98.984
+India,pm_geos,PurpleAir − GEOS-CF PM2.5 (µg/m³),11.705,14.363,1.2493,89.326
+South America,pm_geos,PurpleAir − GEOS-CF PM2.5 (µg/m³),0.29724,1.2592,0.11418,61.586
+All regions,t_era5,PurpleAir − ERA5-Land temperature (°C),0.035271,0.13652,0.0056077,84.101
+Africa,t_era5,PurpleAir − ERA5-Land temperature (°C),0.064159,0.06572,0.0057859,90.982
+CONUS,t_era5,PurpleAir − ERA5-Land temperature (°C),0.035871,0.13799,0.0056522,84.243
+India,t_era5,PurpleAir − ERA5-Land temperature (°C),0.15725,0.17547,0.01466,90.677
+South America,t_era5,PurpleAir − ERA5-Land temperature (°C),0.19056,0.14668,0.034457,81.918
+All regions,rh_era5,PurpleAir − ERA5-Land relative humidity (%),1.1284,0.30904,0.0602,94.665
+Africa,rh_era5,PurpleAir − ERA5-Land relative humidity (%),1.1007,1.1088,0.11433,89.614
+CONUS,rh_era5,PurpleAir − ERA5-Land relative humidity (%),1.1493,0.31632,0.060684,94.72
+India,rh_era5,PurpleAir − ERA5-Land relative humidity (%),0.59038,0.64046,0.081889,86.129
+South America,rh_era5,PurpleAir − ERA5-Land relative humidity (%),1.4057,0.92831,0.15247,89.153

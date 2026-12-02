@@ -1,0 +1,21 @@
+measure,region,sensors,morans_I,expected_if_random,p_value,median_neighbour_distance_km
+|A−B| slope,All regions,23176,0.0303,0.0003,0.002,2.52
+|A−B| slope,CONUS,22239,0.0267,0.0003,0.002,2.42
+|A−B| slope,India,197,0.0022,-0.0067,0.368,3.14
+|A−B| slope,Africa,211,0.0321,-0.0033,0.118,19.15
+|A−B| slope,South America,529,0.0248,-0.0017,0.094,31.35
+Relative divergence slope,All regions,23170,0.0201,0.0003,0.002,2.52
+Relative divergence slope,CONUS,22235,0.0187,0.0004,0.002,2.42
+Relative divergence slope,India,197,-0.0397,-0.0052,0.862,3.14
+Relative divergence slope,Africa,209,0.0904,-0.0004,0.008,18.51
+Relative divergence slope,South America,529,0.0067,-0.002,0.318,31.35
+Flagged-hours slope,All regions,23176,0.0354,0.0003,0.002,2.52
+Flagged-hours slope,CONUS,22239,0.0268,0.0002,0.002,2.42
+Flagged-hours slope,India,197,-0.0583,-0.0042,0.984,3.14
+Flagged-hours slope,Africa,211,-0.0283,-0.0049,0.754,19.15
+Flagged-hours slope,South America,529,0.0148,0.0012,0.248,31.35
+|PurpleAir − GEOS-CF| slope,All regions,23176,0.138,0.0002,0.002,2.52
+|PurpleAir − GEOS-CF| slope,CONUS,22239,0.1359,0.0006,0.002,2.42
+|PurpleAir − GEOS-CF| slope,India,197,0.1686,-0.0063,0.002,3.14
+|PurpleAir − GEOS-CF| slope,Africa,211,0.074,-0.0029,0.024,19.15
+|PurpleAir − GEOS-CF| slope,South America,529,0.1424,-0.0012,0.002,31.35

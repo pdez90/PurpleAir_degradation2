@@ -262,6 +262,40 @@ rows = [{"component": VARIANCE.get(r["component"], r["component"]), "pct_of_resi
         for r in read(os.path.join(FI, "calibration_variance_decomposition.csv"))]
 write("calibration_variance.csv", rows, ["component", "pct_of_residual_variance"])
 
+# ---------------- permanently degraded sensors (IDs published at the authors' decision, 2 Dec 2026) ----------------
+pdp = os.path.join(ROOT, "permanent_degradation_hourly_stringent", "table_stringent_permanently_degraded_sensors.csv")
+if os.path.exists(pdp):
+    rows = []
+    for r in read(pdp):
+        rows.append({"purpleair_sensor_index": r["station"], "region": REGION_LABEL.get(r["region"], r["region"]),
+                     "class": "Permanently degraded, with a change point" if "changepoint" in r["degradation_class"].lower() else "Permanently degraded",
+                     "onset_age_years": num(r["persistent_onset_year"]), "last_observed_age_years": num(r["max_year"]),
+                     "mean_abs_ab": num(r["mean_abs_ab"]), "mean_flagged_pct": 100 * (num(r["mean_flagged"]) or 0)})
+    rows.sort(key=lambda r: (r["region"], r["onset_age_years"] if r["onset_age_years"] is not None else 99))
+    write("permanently_degraded_sensors.csv", rows, ["purpleair_sensor_index", "region", "class", "onset_age_years", "last_observed_age_years", "mean_abs_ab", "mean_flagged_pct"])
+else: print("  (missing, skipped) permanently degraded sensors")
+
+# ---------------- spatial autocorrelation (S13) ----------------
+sp = os.path.join(ROOT, "spatial_autocorrelation_robust")
+if os.path.exists(sp):
+    rows = [r for r in read(os.path.join(sp, "morans_I_knn8_normal_scores.csv")) if enough(r["sensors"])]
+    write("spatial_morans_I.csv", rows, ["measure", "region", "sensors", "morans_I", "expected_if_random", "p_value", "median_neighbour_distance_km"])
+    write("spatial_correlogram.csv", read(os.path.join(sp, "correlogram_by_distance.csv")), ["measure", "region", "distance_band_km", "morans_I", "pairs_used"])
+    pc = os.path.join(sp, "permanently_degraded_clustering.csv")
+    if os.path.exists(pc): write("spatial_degraded_clustering.csv", read(pc), list(read(pc)[0].keys()))
+    rows = [r for r in read(os.path.join(sp, "cells_1deg_median_slope.csv")) if enough(r["sensors"])]
+    write("spatial_cells_1deg.csv", rows, ["region", "lon_cell", "lat_cell", "sensors", "median_abs_slope_per_year", "median_flagged_slope_per_year"])
+else: print("  (missing, skipped) spatial_autocorrelation_robust: run sensitivity/S13_spatial_autocorrelation.py")
+
+# ---------------- seasonal cycle removed ----------------
+rows = []
+for r in read(os.path.join(FI, "cycle_amplitude.csv")):
+    if r["group_type"] not in ("Global", "Region"): continue
+    rows.append({"region": REGION_LABEL.get(r["group"], r["group"]), "metric": r["metric"], "metric_label": METRIC.get(r["metric"], r["metric"]),
+                 "yearly_wave_raw": num(r["cycle_amp_raw"]), "yearly_wave_after_month_adjustment": num(r["cycle_amp_month_adjusted"]),
+                 "yearly_wave_after_12month_mean": num(r["cycle_amp_ma12"]), "pct_removed_by_12month_mean": num(r["pct_removed_ma12"])})
+write("seasonal_wave.csv", rows, ["region", "metric", "metric_label", "yearly_wave_raw", "yearly_wave_after_month_adjustment", "yearly_wave_after_12month_mean", "pct_removed_by_12month_mean"])
+
 # ---------------- data dictionary ----------------
 G = {"grouping": "How the sensors are grouped. Options are region, Köppen-Geiger climate zone (1991–2020, using only sensors that stayed in one zone), region by climate zone, and the fixed panel.",
      "group": "The region, climate zone or region-by-climate-zone combination.",
@@ -366,6 +400,35 @@ DICT = {
     "mean_epa": "The average monitor reading, in µg/m³.", "mean_pa": "The average uncorrected PurpleAir cf_1 reading, in µg/m³."}),
  "calibration_variance.csv": ("What drives the remaining calibration error", "After a single correction is applied to every sensor, some hourly error remains. This table splits that remaining error by its source. Sensor identity means each sensor's own constant offset, which statisticians call a sensor fixed effect.",
    {"component": "The source of error.", "pct_of_residual_variance": "The share of the remaining error, in percent, that this source accounts for."}),
+ "permanently_degraded_sensors.csv": ("Permanently degraded sensors", "Every sensor classed as permanently degraded under the strictest rule, with its PurpleAir sensor index so that users can check or exclude it. Locations are not included.",
+   {"purpleair_sensor_index": "The sensor's public PurpleAir index number.",
+    "class": "Permanently degraded means the two channels disagreed on several measures from some point onward and never recovered. A change point means a statistical break in the record was also found.",
+    "onset_age_years": "Sensor age, in years, when the lasting disagreement began.",
+    "last_observed_age_years": "Sensor age, in years, at its last observation in the study.",
+    "mean_abs_ab": "The sensor's average channel disagreement |A−B| over its whole record, in µg/m³.",
+    "mean_flagged_pct": "The share of the sensor's hours that were flagged, in percent. The flag compares each sensor with its own usual level of disagreement, so a sensor that disagreed from the very start can show few flagged hours. This is why the permanent class also uses the absolute and relative disagreement."}),
+ "spatial_morans_I.csv": ("Do nearby sensors age alike?", "Moran's I for each sensor's yearly change in a measure, comparing every sensor with its eight nearest neighbours. Slopes are converted to ranks first, so a few extreme sensors cannot drive the result. Zero means no spatial pattern and 1 means neighbours are identical.",
+   {"measure": "The yearly change being compared between neighbours.", "morans_I": "Moran's I with the 8 nearest neighbours.",
+    "expected_if_random": "The average value when sensor positions are shuffled at random.", "p_value": "The share of 499 random shuffles that gave a value at least this large.",
+    "median_neighbour_distance_km": "The typical distance to the eight nearest neighbours, in km."}),
+ "spatial_correlogram.csv": ("How similarity fades with distance", "Moran's I for pairs of sensors at increasing distances apart. A value that falls toward zero shows how far the similarity between neighbours reaches.",
+   {"measure": "The yearly change being compared.", "distance_band_km": "The distance between the two sensors of a pair, in km.",
+    "morans_I": "Moran's I for pairs in this distance band.", "pairs_used": "The number of sensor pairs used."}),
+ "spatial_degraded_clustering.csv": ("Are permanently degraded sensors clustered?", "Whether permanently degraded sensors sit closer to each other than the same number of sensors picked at random from the same region. Regions with fewer than 10 such sensors are not tested.",
+   {"permanently_degraded_sensors": "The number of permanently degraded sensors.", "all_sensors": "All sensors in the region.",
+    "median_distance_to_nearest_degraded_km": "The typical distance from a degraded sensor to the nearest other degraded sensor, in km.",
+    "same_for_random_sensors_km": "The same distance for randomly chosen sensors.",
+    "share_with_another_within_5km_pct": "The share of degraded sensors with another degraded sensor within 5 km.",
+    "same_for_random_sensors_pct": "The same share for randomly chosen sensors.",
+    "p_value_closer_than_random": "The share of 499 random draws that were at least as tightly clustered."}),
+ "spatial_cells_1deg.csv": ("Typical aging rate by map cell", "The median yearly change in channel disagreement for sensors in each 1-degree cell. Only cells with 10 or more sensors that reported for at least a year are shown.",
+   {"lon_cell": "The western edge of the cell, in degrees longitude.", "lat_cell": "The southern edge of the cell, in degrees latitude.",
+    "median_abs_slope_per_year": "The median yearly change in |A−B|, in µg/m³ per year.", "median_flagged_slope_per_year": "The median yearly change in the share of flagged hours."}),
+ "seasonal_wave.csv": ("Size of the yearly wave", "How large the yearly up-and-down wave is in each age curve, before and after removing the seasonal cycle.",
+   {"metric": "The measure (code).", "metric_label": "The measure and its unit.", "yearly_wave_raw": "The size of the yearly wave in the 30-day averages, in the measure's units.",
+    "yearly_wave_after_month_adjustment": "The size of the wave after removing calendar-month effects.",
+    "yearly_wave_after_12month_mean": "The size of the wave left in the 12-month moving average.",
+    "pct_removed_by_12month_mean": "The share of the wave removed by the 12-month moving average, in percent."}),
 }
 dd, td = [], []
 for fn, (title, desc, cols) in DICT.items():

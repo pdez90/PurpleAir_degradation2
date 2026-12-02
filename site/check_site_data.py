@@ -7,12 +7,16 @@ Checks every file in site/ (not only data/):
   - no file larger than 2 MB, and only .R .csv .md .txt .json .css files;
   - no column that identifies or locates a single sensor (station, sensor_index, id,
     latitude, longitude, lat, lon, name, ...); 1-degree map cells are allowed;
+  - sensor IDs appear only in data/permanently_degraded_sensors.csv (the authors' decision);
   - every column that counts sensors is >= 10 wherever it is filled in.
 """
 import csv, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MIN_SENSORS = 10
+# The authors decided (2 Dec 2026) to publish the IDs of permanently degraded sensors, in this
+# one file only and without locations. Sensor IDs anywhere else make the check fail.
+ID_FILE = "permanently_degraded_sensors.csv"
 MAX_BYTES = 2 * 1024 * 1024
 OK_EXT = {".r", ".csv", ".md", ".txt", ".json", ".css", ".lock"}
 BAD_COL = re.compile(r"^(station|station_id|sensor|sensor_id|sensor_index|device|device_id|id|mac|name|label_name|"
@@ -33,6 +37,8 @@ for dirpath, dirnames, files in os.walk(HERE):
             rd = csv.DictReader(f); cols = rd.fieldnames or []
             for c in cols:
                 if BAD_COL.match(c.strip()): problems.append(f"{rel}: column '{c}' could identify or locate a sensor")
+                if re.search(r"sensor_index|station", c, re.I) and not (rel.endswith(ID_FILE) and c == "purpleair_sensor_index"):
+                    problems.append(f"{rel}: column '{c}' holds sensor IDs, which are allowed only in {ID_FILE}")
             cc = [c for c in cols if COUNT_COL.match(c.strip())]
             for i, row in enumerate(rd, start=2):
                 for c in cc:

@@ -17,7 +17,10 @@ D <- list(
   joint = rd("highpm_joint_models.csv"), allpm = rd("highpm_all_regions_models.csv"), fire = rd("wildfire_season.csv"),
   cal_bias = rd("calibration_bias_by_age.csv"), cal_coef = rd("calibration_coefficients_by_age.csv"),
   cal_strat = rd("calibration_strategy_errors.csv"), cal_n = rd("calibration_sample_by_age.csv"), cal_var = rd("calibration_variance.csv"),
-  tables = rd("table_descriptions.csv"), dict = rd("data_dictionary.csv"))
+  tables = rd("table_descriptions.csv"), dict = rd("data_dictionary.csv"),
+  perm = rd("permanently_degraded_sensors.csv"), moran = rd("spatial_morans_I.csv"), corr = rd("spatial_correlogram.csv"),
+  clus = rd("spatial_degraded_clustering.csv"), scells = rd("spatial_cells_1deg.csv"), wave = rd("seasonal_wave.csv"))
+EPA_RH <- 0.0862   # µg/m³ per % RH in the U.S. EPA national correction (Barkjohn et al. 2021)
 TABLE_CHOICES <- setNames(D$tables$file, D$tables$title)
 
 # ---------------------------------------------------------------- style and helpers
@@ -71,7 +74,18 @@ explain <- function(file) {
 HEAD <- list(
   sensors = D$regions$sensors[D$regions$region == "All regions"],
   slope = with(D$trends, slope_per_year[grouping == "Region" & group == "All regions" & metric == "abs" & model == "Age only"]),
-  km = with(D$km_med, median_years[grouping == "Region" & group != "All regions" & !is.na(median_years)]))
+  km = with(D$km_med, median_years[grouping == "Region" & group != "All regions" & !is.na(median_years)]),
+  rh = with(D$trends, slope_per_year[grouping == "Region" & group == "CONUS" & metric == "rh_era5" & model == "Age + month-of-year"]),
+  rh_raw = with(D$trends, slope_per_year[grouping == "Region" & group == "CONUS" & metric == "rh_era5" & model == "Age only"]),
+  t = with(D$trends, slope_per_year[grouping == "Region" & group == "CONUS" & metric == "t_era5" & model == "Age + month-of-year"]),
+  t_india = with(D$trends, slope_per_year[grouping == "Region" & group == "India" & metric == "t_era5" & model == "Age + month-of-year"]),
+  rh_africa = with(D$trends, slope_per_year[grouping == "Region" & group == "Africa" & metric == "rh_era5" & model == "Age + month-of-year"]),
+  t0 = with(D$curves, mean_12month_centred[grouping == "Region" & group == "CONUS" & metric == "t_era5" & !is.na(mean_12month_centred)][1]),
+  rh0 = with(D$curves, mean_12month_centred[grouping == "Region" & group == "CONUS" & metric == "rh_era5" & !is.na(mean_12month_centred)][1]),
+  moran = with(D$moran, morans_I[measure == "|A−B| slope" & region == "All regions"]),
+  geos = with(D$moran, morans_I[grepl("GEOS", measure) & region == "All regions"]),
+  clus5 = with(D$clus, share_with_another_within_5km_pct[region == "All regions"]),
+  clus5r = with(D$clus, same_for_random_sensors_pct[region == "All regions"]))
 
 # ---------------------------------------------------------------- page text
 about_md <- "
@@ -126,7 +140,7 @@ ui <- page_navbar(
   fillable = FALSE,
   theme = bs_theme(version = 5, primary = "#257de0", "font-size-base" = "1rem",
                    base_font = font_collection("Inter", "Helvetica Neue", "Arial", "sans-serif")),
-  header = tags$style(HTML(".card { margin-bottom: 1.25rem; } .card-header { font-weight: 600; font-size: 1.05rem; }
+  header = tags$style(HTML(".card { margin-bottom: 1.25rem; } .card-header { font-weight: 600; font-size: 1.05rem; } .card-body p { margin-bottom: 0.9rem; line-height: 1.55; }
                             .bslib-value-box .value-box-value { font-size: 1.8rem; } .container-fluid { max-width: 1500px; }")),
 
   nav_panel("Overview",
@@ -178,7 +192,10 @@ ui <- page_navbar(
         explain("survival_medians.csv"), DTOutput("km_table")),
       tcard("Early warning signs of dropout",
         note("Each row compares a sensor at the 90th percentile of an early-life measure with one at the 10th percentile, using the first 10,000 hours (about 14 months) of its record. A hazard ratio above 1 means the sensor tends to stop reporting sooner."), DTOutput("hr_table"))),
-    tcard("Recovery after lasting degradation", explain("recovery.csv"), DTOutput("rec_table"))),
+    tcard("Recovery after lasting degradation", explain("recovery.csv"), DTOutput("rec_table")),
+    tcard("Permanently degraded sensors", explain("permanently_degraded_sensors.csv"),
+      note("Search for a sensor index to check whether a sensor you use is on the list. Sensors that are not listed may still have recovered from a shorter episode, so the list is a starting point rather than a complete quality screen."),
+      DTOutput("perm_table"), downloadButton("dl_perm", "Download the list (CSV)"))),
 
   nav_panel("High PM",
     layout_columns(col_widths = c(6, 6),
@@ -205,6 +222,43 @@ ui <- page_navbar(
       tcard("How well different corrections work at each age", explain("calibration_strategy_errors.csv"), DTOutput("cal_strat")),
       tcard("What drives the remaining calibration error",
         note("After one correction is applied to every sensor, some hourly error remains. This table splits it by source. Sensor identity is each sensor's own constant offset, known in statistics as a sensor fixed effect. It captures differences between individual sensors that persist over time, such as a unit that always reads slightly high. Sensor identity explains about 6% of the remaining error, while sensor age explains less than 0.3%. Most of the error is hour-to-hour variation that no correction can remove."), DTOutput("cal_var")))),
+
+  nav_panel("Temperature & humidity",
+    tcard("What happens to the temperature and humidity readings",
+      tags$p(sprintf("Each PurpleAir sensor also reports temperature and relative humidity from a small sensor inside its housing. Compared with the ERA5-Land weather reanalysis, new sensors in CONUS read about %s °C warmer and %s percentage points drier, because the electronics warm the air inside the case. This offset is well known and is built into corrections such as the U.S. EPA equation.", fmt(HEAD$t0, 1), fmt(-HEAD$rh0, 0))),
+      tags$p(sprintf("The question here is whether those readings drift as sensors age. In CONUS the humidity reading rises by about %s percentage points per year relative to ERA5-Land once the seasonal cycle is removed, and the temperature reading rises by about %s °C per year. Both changes are small next to the built-in offset. India stands out for temperature (%s °C per year) and Africa for humidity (%s points per year), although both rest on far fewer sensors.", fmt(HEAD$rh, 2), fmt(HEAD$t, 2), fmt(HEAD$t_india, 2), fmt(HEAD$rh_africa, 1)))),
+    layout_columns(col_widths = c(7, 5),
+      card_plot("Difference from ERA5-Land by sensor age",
+        radioButtons("th_metric", NULL, c("Relative humidity" = "rh_era5", "Temperature" = "t_era5"), inline = TRUE),
+        plotOutput("th_curves", height = "420px"),
+        foot = card_footer(note("12-month moving averages of PurpleAir minus ERA5-Land, so the seasonal cycle is smoothed out. Ages with fewer than 10 sensors are not shown."))),
+      tcard("Is the drift a problem for PM2.5?",
+        tags$p(sprintf("Humidity matters most, because the U.S. EPA correction subtracts %s µg/m³ of PM2.5 for every percentage point of humidity. A humidity reading that drifts up by %s points per year therefore lowers corrected PM2.5 by about %s µg/m³ per year, or about %s µg/m³ after five years.",
+                       fmt(EPA_RH, 4), fmt(HEAD$rh, 2), fmt(EPA_RH * HEAD$rh, 2), fmt(5 * EPA_RH * HEAD$rh, 2))),
+        tags$p("That is far smaller than the typical error of a corrected hourly reading, and it agrees with the Calibration tab, where the corrected readings stay within about 0.5 µg/m³ of regulatory monitors through age five."),
+        tags$p("Temperature does not enter the EPA correction, so its drift does not affect corrected PM2.5 there. It could matter for corrections that do use temperature, and for anyone using the PurpleAir temperature itself, especially in India."),
+        tags$p("ERA5-Land describes conditions over a grid cell several kilometres across, not at the sensor. Part of the drift may therefore come from changes around a sensor, such as shading or nearby surfaces, rather than from the sensor itself."))),
+    layout_columns(col_widths = c(6, 6),
+      tcard("Seasonality versus age",
+        tags$p(sprintf("Many sensors were installed in the same months, so a given age often falls in the same season. That can make a seasonal pattern look like aging. For humidity, removing calendar-month effects lowers the CONUS trend from %s to %s points per year, so about a fifth of the raw trend was seasonal. The temperature trend hardly changes. In both cases a clear upward trend remains, so the drift is real and not a seasonal artefact.", fmt(HEAD$rh_raw, 2), fmt(HEAD$rh, 2))),
+        DTOutput("th_trends")),
+      tcard("Size of the yearly wave", explain("seasonal_wave.csv"), DTOutput("th_wave")))),
+
+  nav_panel("Spatial patterns",
+    tcard("Do nearby sensors age alike?",
+      tags$p(sprintf("If degradation were driven mainly by the local environment, such as dust, smoke or salt air, neighbouring sensors would age at similar rates. They do, but only a little. Comparing each sensor with its eight nearest neighbours, typically about 2.5 km away, gives a Moran's I of %s for the yearly change in channel disagreement. A value of 0 would mean no spatial pattern, so most of the variation in aging rates belongs to individual sensors rather than places.", fmt(HEAD$moran, 3))),
+      tags$p(sprintf("The similarity is strongest within about 1 km and fades to almost nothing beyond 50 km. Sensors that become permanently degraded are somewhat clustered: %s%% of them have another permanently degraded sensor within 5 km, compared with %s%% for the same number of sensors picked at random.", fmt(HEAD$clus5, 0), fmt(HEAD$clus5r, 0))),
+      tags$p(sprintf("The change in the gap between PurpleAir and the GEOS-CF model is much more spatially organised (Moran's I %s). That pattern reflects regional differences in how well the model fits, which is why the channel comparison is the cleaner measure of sensor health.", fmt(HEAD$geos, 2)))),
+    layout_columns(col_widths = c(7, 5),
+      card_plot("Typical aging rate by map cell", plotOutput("sp_map", height = "520px"),
+        foot = card_footer(note("Median yearly change in |A−B| for sensors in each 1-degree cell. Only cells with at least 10 sensors that reported for a year or more are shown."))),
+      card_plot("How similarity fades with distance",
+        radioButtons("sp_region", NULL, c("All regions", "CONUS"), inline = TRUE),
+        plotOutput("sp_corr", height = "420px"),
+        foot = card_footer(note("Moran's I for pairs of sensors in each distance band. Values near zero mean sensors that far apart age independently.")))),
+    layout_columns(col_widths = c(6, 6),
+      tcard("Moran's I by region and measure", explain("spatial_morans_I.csv"), DTOutput("sp_moran")),
+      tcard("Are permanently degraded sensors clustered?", explain("spatial_degraded_clustering.csv"), DTOutput("sp_clus")))),
 
   nav_panel("Data & methods",
     layout_columns(col_widths = c(5, 7),
@@ -391,6 +445,75 @@ server <- function(input, output, session) {
   })
   output$cal_var <- renderDT({
     d <- D$cal_var; names(d) <- c("Source of error", "Share of the remaining error (%)"); dt(d, options = list(dom = "t"))
+  })
+
+  # ---- permanently degraded sensors
+  output$perm_table <- renderDT({
+    d <- D$perm; d$purpleair_sensor_index <- as.character(d$purpleair_sensor_index)
+    names(d) <- c("PurpleAir sensor index", "Region", "Class", "Age at onset (years)", "Age at last observation (years)", "Average |A−B| (µg/m³)", "Flagged hours (%)")
+    dt(d, options = list(pageLength = 15))
+  })
+  output$dl_perm <- downloadHandler(filename = function() "permanently_degraded_sensors.csv",
+                                    content = function(f) file.copy(file.path("data", "permanently_degraded_sensors.csv"), f))
+
+  # ---- temperature and humidity
+  output$th_curves <- renderPlot({
+    d <- D$curves[D$curves$grouping == "Region" & D$curves$group != "All regions" & D$curves$metric == input$th_metric & !is.na(D$curves$mean_12month_centred), ]
+    d$group <- factor(d$group, REG_ORDER)
+    ends <- do.call(rbind, lapply(split(d, d$group), function(z) if (nrow(z)) z[which.max(z$age_years), ]))
+    ggplot(d, aes(age_years, mean_12month_centred, colour = group)) + geom_line(linewidth = 1.2) +
+      geom_text(data = ends, aes(label = group), hjust = -0.08, size = 4.2, fontface = "bold", show.legend = FALSE) +
+      scale_colour_manual(values = REG) + scale_x_continuous(breaks = 0:8, expand = expansion(mult = c(0.02, 0.25))) +
+      labs(x = "Sensor age (years)", y = if (input$th_metric == "t_era5") "PurpleAir minus ERA5-Land (°C)" else "PurpleAir minus ERA5-Land (% RH)") +
+      theme_pa() + theme(legend.position = "none")
+  }, res = 96)
+  output$th_trends <- renderDT({
+    d <- D$trends[D$trends$grouping == "Region" & D$trends$metric %in% c("t_era5", "rh_era5"), c("group", "metric", "model", "slope_per_year", "lwr", "upr", "sensors")]
+    d$metric <- ifelse(d$metric == "t_era5", "Temperature (°C per year)", "Relative humidity (points per year)")
+    d$model <- ifelse(d$model == "Age only", "Age only", "Age plus month")
+    d <- d[order(d$metric, match(d$group, REG_ORDER), d$model), ]
+    names(d) <- c("Region", "Reading", "Estimate", "Change per year", "95% CI, lower", "95% CI, upper", "Sensors")
+    dt(d, options = list(pageLength = 20, dom = "t"))
+  })
+  output$th_wave <- renderDT({
+    d <- D$wave[D$wave$metric %in% c("t_era5", "rh_era5", "abs"), c("region", "metric_label", "yearly_wave_raw", "yearly_wave_after_12month_mean", "pct_removed_by_12month_mean")]
+    d <- d[order(d$metric_label, match(d$region, REG_ORDER)), ]
+    names(d) <- c("Region", "Measure", "Yearly wave, raw", "Yearly wave, 12-month mean", "Removed by the 12-month mean (%)")
+    dt(d, options = list(pageLength = 15, dom = "t"))
+  })
+
+  # ---- spatial
+  output$sp_map <- renderPlot({
+    w <- map_data("world"); c <- D$scells; c$lon <- c$lon_cell + 0.5; c$lat <- c$lat_cell + 0.5
+    q <- quantile(c$median_abs_slope_per_year, c(0.02, 0.98))
+    c$v <- pmax(pmin(c$median_abs_slope_per_year, q[2]), q[1])
+    ggplot() + geom_polygon(data = w, aes(long, lat, group = group), fill = "#efefef", colour = "white", linewidth = 0.2) +
+      geom_point(data = c[order(c$sensors), ], aes(lon, lat, colour = v, size = sensors), alpha = 0.9) +
+      scale_colour_gradient(low = "#cfe3fa", high = "#0b3d7a", name = "Median change in |A−B|\n(µg/m³ per year)") +
+      scale_size_area(max_size = 10, breaks = c(10, 100, 1000), labels = fmtn, name = "Sensors") +
+      coord_quickmap(xlim = c(-126, -66), ylim = c(24, 50), expand = FALSE) + theme_void(base_size = 14) +
+      theme(legend.position = "bottom", legend.box = "vertical", legend.justification = "left") +
+      labs(caption = "CONUS shown. Cells elsewhere are in the downloadable table.")
+  }, res = 96)
+  output$sp_corr <- renderPlot({
+    d <- D$corr[D$corr$region == input$sp_region & !is.na(D$corr$morans_I), ]
+    d$band <- factor(d$distance_band_km, unique(D$corr$distance_band_km))
+    cols <- c("|A−B| slope" = "#257de0", "Relative divergence slope" = "#00b894", "Flagged-hours slope" = "#f47230", "|PurpleAir − GEOS-CF| slope" = "#6a4ce2")
+    ggplot(d, aes(band, morans_I, colour = measure, group = measure)) + geom_hline(yintercept = 0, colour = AXIS) +
+      geom_line(linewidth = 1) + geom_point(size = 2.6) + scale_colour_manual(values = cols, name = NULL) +
+      guides(colour = guide_legend(ncol = 1)) + labs(x = "Distance between sensors (km)", y = "Moran's I") + theme_pa()
+  }, res = 96)
+  output$sp_moran <- renderDT({
+    d <- D$moran[, c("measure", "region", "sensors", "morans_I", "p_value", "median_neighbour_distance_km")]
+    names(d) <- c("Yearly change in", "Region", "Sensors", "Moran's I", "p-value", "Typical neighbour distance (km)")
+    dt(d, options = list(pageLength = 20))
+  })
+  output$sp_clus <- renderDT({
+    d <- D$clus[, c("region", "permanently_degraded_sensors", "median_distance_to_nearest_degraded_km", "same_for_random_sensors_km",
+                    "share_with_another_within_5km_pct", "same_for_random_sensors_pct", "p_value_closer_than_random")]
+    names(d) <- c("Region", "Permanently degraded sensors", "Distance to nearest one (km)", "Same for random sensors (km)",
+                  "Another within 5 km (%)", "Same for random sensors (%)", "p-value")
+    dt(d, options = list(dom = "t"))
   })
 
   # ---- data and methods
