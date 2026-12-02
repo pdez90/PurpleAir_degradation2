@@ -70,3 +70,11 @@ counts, fixed panel, calibration by age, exposure bands) and the S19-S23 table s
 `VERIFY_AGAINST=submitted Rscript verify_paper_numbers.R` compares with the submitted paper
 instead (16 differences, all expected from the region restriction and the new EPA download).
 Step 06 now runs as three processes (06a, 06b, 06c) in `run_pipeline.sh`.
+
+## Spatial autocorrelation, robust version (2 Dec 2026)
+
+`sensitivity/S13_spatial_autocorrelation.py` (Python, needs numpy and scipy) reruns the
+spatial check of step 07 on all sensors with at least one year of record, using rank-based
+slopes and great-circle neighbours. It writes aggregated results to
+`spatial_autocorrelation_robust/`. Run it after steps 07 and 08:
+`python3 sensitivity/S13_spatial_autocorrelation.py`.

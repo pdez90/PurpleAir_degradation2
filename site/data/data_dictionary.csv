@@ -153,3 +153,43 @@ calibration_sample_by_age.csv,mean_epa,"The average monitor reading, in µg/m³.
 calibration_sample_by_age.csv,mean_pa,"The average uncorrected PurpleAir cf_1 reading, in µg/m³."
 calibration_variance.csv,component,The source of error.
 calibration_variance.csv,pct_of_residual_variance,"The share of the remaining error, in percent, that this source accounts for."
+permanently_degraded_sensors.csv,purpleair_sensor_index,The sensor's public PurpleAir index number.
+permanently_degraded_sensors.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
+permanently_degraded_sensors.csv,class,Permanently degraded means the two channels disagreed on several measures from some point onward and never recovered. A change point means a statistical break in the record was also found.
+permanently_degraded_sensors.csv,onset_age_years,"Sensor age, in years, when the lasting disagreement began."
+permanently_degraded_sensors.csv,last_observed_age_years,"Sensor age, in years, at its last observation in the study."
+permanently_degraded_sensors.csv,mean_abs_ab,"The sensor's average channel disagreement |A−B| over its whole record, in µg/m³."
+permanently_degraded_sensors.csv,mean_flagged_pct,"The share of the sensor's hours that were flagged, in percent. The flag compares each sensor with its own usual level of disagreement, so a sensor that disagreed from the very start can show few flagged hours. This is why the permanent class also uses the absolute and relative disagreement."
+spatial_morans_I.csv,measure,The yearly change being compared between neighbours.
+spatial_morans_I.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
+spatial_morans_I.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+spatial_morans_I.csv,morans_I,Moran's I with the 8 nearest neighbours.
+spatial_morans_I.csv,expected_if_random,The average value when sensor positions are shuffled at random.
+spatial_morans_I.csv,p_value,The share of 499 random shuffles that gave a value at least this large.
+spatial_morans_I.csv,median_neighbour_distance_km,"The typical distance to the eight nearest neighbours, in km."
+spatial_correlogram.csv,measure,The yearly change being compared.
+spatial_correlogram.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
+spatial_correlogram.csv,distance_band_km,"The distance between the two sensors of a pair, in km."
+spatial_correlogram.csv,morans_I,Moran's I for pairs in this distance band.
+spatial_correlogram.csv,pairs_used,The number of sensor pairs used.
+spatial_degraded_clustering.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
+spatial_degraded_clustering.csv,permanently_degraded_sensors,The number of permanently degraded sensors.
+spatial_degraded_clustering.csv,all_sensors,All sensors in the region.
+spatial_degraded_clustering.csv,median_distance_to_nearest_degraded_km,"The typical distance from a degraded sensor to the nearest other degraded sensor, in km."
+spatial_degraded_clustering.csv,same_for_random_sensors_km,The same distance for randomly chosen sensors.
+spatial_degraded_clustering.csv,share_with_another_within_5km_pct,The share of degraded sensors with another degraded sensor within 5 km.
+spatial_degraded_clustering.csv,same_for_random_sensors_pct,The same share for randomly chosen sensors.
+spatial_degraded_clustering.csv,p_value_closer_than_random,The share of 499 random draws that were at least as tightly clustered.
+spatial_cells_1deg.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
+spatial_cells_1deg.csv,lon_cell,"The western edge of the cell, in degrees longitude."
+spatial_cells_1deg.csv,lat_cell,"The southern edge of the cell, in degrees latitude."
+spatial_cells_1deg.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+spatial_cells_1deg.csv,median_abs_slope_per_year,"The median yearly change in |A−B|, in µg/m³ per year."
+spatial_cells_1deg.csv,median_flagged_slope_per_year,The median yearly change in the share of flagged hours.
+seasonal_wave.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
+seasonal_wave.csv,metric,The measure (code).
+seasonal_wave.csv,metric_label,The measure and its unit.
+seasonal_wave.csv,yearly_wave_raw,"The size of the yearly wave in the 30-day averages, in the measure's units."
+seasonal_wave.csv,yearly_wave_after_month_adjustment,The size of the wave after removing calendar-month effects.
+seasonal_wave.csv,yearly_wave_after_12month_mean,The size of the wave left in the 12-month moving average.
+seasonal_wave.csv,pct_removed_by_12month_mean,"The share of the wave removed by the 12-month moving average, in percent."
