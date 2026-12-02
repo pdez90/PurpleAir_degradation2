@@ -257,7 +257,8 @@ make_sensor_bin_dt <- function(infile, require_climate = FALSE) {
   ]
 
   dt <- thr[dt, on = "station"]
-  dt[, flagged_ab := as.integer(abs_ab > 5 & rel_ab > thr85_rel)]
+  FLAG_FIXED <- Sys.getenv("PA_FLAG_RULE", "fixed") == "fixed"   # "fixed": |A-B| > 5 and 2|A-B|/(A+B) > 0.7 (EPA hourly QA rule); PA_FLAG_RULE=sensor85: earlier per-sensor 85th-percentile rule
+  dt[, flagged_ab := as.integer(abs_ab > 5 & rel_ab > if (FLAG_FIXED) 0.7 else thr85_rel)]
   dt[is.na(flagged_ab), flagged_ab := 0L]
 
   dt[, pa_geos_abs := fifelse(is.finite(geos_pm), abs(pm_cf1 - geos_pm), NA_real_)]

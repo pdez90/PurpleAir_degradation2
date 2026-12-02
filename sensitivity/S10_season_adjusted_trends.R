@@ -92,7 +92,8 @@ if (file.exists(cache_file) && !identical(Sys.getenv("S10_REBUILD"), "1")) {
   d[, `:=`(absd = abs(a - b), pctd = fifelse((a + b) > 0, 2 * abs(a - b) / (a + b), NA_real_))]
   thr <- d[is.finite(pctd), .(thr85 = quantile(pctd, 0.85, na.rm = TRUE, type = 7)), by = station]
   d <- thr[d, on = "station"]; setkey(d, station, ts)
-  d[, flagged := as.integer(absd > 5 & pctd > thr85)]; d[is.na(flagged), flagged := 0L]
+  FLAG_FIXED <- Sys.getenv("PA_FLAG_RULE", "fixed") == "fixed"   # "fixed": |A-B| > 5 and 2|A-B|/(A+B) > 0.7 (EPA hourly QA rule); PA_FLAG_RULE=sensor85: earlier per-sensor 85th-percentile rule
+  d[, flagged := as.integer(absd > 5 & pctd > if (FLAG_FIXED) 0.7 else thr85)]; d[is.na(flagged), flagged := 0L]
   SB$abs  <- bins_from(d, quote(absd))
   SB$pct  <- bins_from(d, quote(pctd))
   SB$flag <- bins_from(d, quote(flagged), flag = TRUE)

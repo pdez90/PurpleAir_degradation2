@@ -105,7 +105,8 @@ dt[, pctdiff := fifelse((cf1_a + cf1_b) > 0, 2 * absdiff / (cf1_a + cf1_b), NA_r
 thr_dt <- dt[is.finite(pctdiff),
              .(thr85 = quantile(pctdiff, FLAG_PCTL, na.rm = TRUE, type = 7)), by = station]
 dt <- thr_dt[dt, on = "station"]
-dt[, flagged := as.integer(absdiff > FLAG_ABS_CUTOFF & pctdiff > thr85)]
+FLAG_FIXED <- Sys.getenv("PA_FLAG_RULE", "fixed") == "fixed"   # "fixed": |A-B| > 5 and 2|A-B|/(A+B) > 0.7 (EPA hourly QA rule); PA_FLAG_RULE=sensor85: earlier per-sensor 85th-percentile rule
+dt[, flagged := as.integer(absdiff > FLAG_ABS_CUTOFF & pctdiff > if (FLAG_FIXED) 0.7 else thr85)]
 rm(thr_dt); gc()
 
 # ------------------------------------------------------------

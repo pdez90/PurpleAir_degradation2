@@ -212,7 +212,8 @@ make_cf_dt <- function(infile, require_koppen = FALSE, restrict_single_zone = FA
   ]
 
   dt <- thr_dt[dt, on = "station"]
-  dt[, flagged_cf1 := as.integer(absdiff_cf1 > 5 & pctdiff_cf1 > thr85)]
+  FLAG_FIXED <- Sys.getenv("PA_FLAG_RULE", "fixed") == "fixed"   # "fixed": |A-B| > 5 and 2|A-B|/(A+B) > 0.7 (EPA hourly QA rule); PA_FLAG_RULE=sensor85: earlier per-sensor 85th-percentile rule
+  dt[, flagged_cf1 := as.integer(absdiff_cf1 > 5 & pctdiff_cf1 > if (FLAG_FIXED) 0.7 else thr85)]
 
   rm(thr_dt)
   gc()
