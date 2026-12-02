@@ -1,0 +1,6 @@
+region,sensors,median_months_reporting,p75_months_reporting,max_months_reporting
+All regions,34781,20,42,92
+CONUS,32704,22,43,92
+South America,987,11,20,84
+India,640,5,9,92
+Africa,450,9,19,82

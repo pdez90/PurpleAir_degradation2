@@ -20,3 +20,8 @@ logs/
 
 # sensor-level caches never leave the analysis machine
 *DO_NOT_SHARE*
+
+# results website: aggregated tables only (checked by site/check_site_data.py) and the
+# package manifest Posit Connect Cloud needs
+!site/data/*.csv
+!site/manifest.json

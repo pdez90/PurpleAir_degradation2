@@ -1,0 +1,34 @@
+region,reason,country,sensors
+Africa,Moved between regions (two region labels),(several),6
+Africa,Outside the region for the whole record,Greece,59
+Africa,Outside the region for the whole record,Lebanon,25
+Africa,Outside the region for the whole record,Spain,20
+Africa,Outside the region for the whole record,Israel,15
+Africa,Outside the region for the whole record,Cyprus,12
+Africa,Outside the region for the whole record,Kuwait,7
+Africa,Outside the region for the whole record,Palestine,6
+Africa,Outside the region for the whole record,Malta,6
+Africa,Outside the region for the whole record,Turkey,5
+Africa,Outside the region for the whole record,Iraq,4
+Africa,Outside the region for the whole record,Saudi Arabia,3
+Africa,Outside the region for the whole record,Northern Cyprus,3
+Africa,Outside the region for the whole record,Qatar,2
+Africa,Outside the region for the whole record,(no country found),2
+Africa,Outside the region for the whole record,Portugal,1
+Africa,Outside the region for the whole record,Jordan,1
+CONUS,Moved between regions (two region labels),(several),3
+CONUS,Outside the region for part of the record,Mexico,9
+CONUS,Outside the region for part of the record,Canada,5
+CONUS,Outside the region for the whole record,Canada,696
+CONUS,Outside the region for the whole record,Mexico,490
+CONUS,Outside the region for the whole record,The Bahamas,4
+India,Moved between regions (two region labels),(several),6
+India,Outside the region for the whole record,Nepal,97
+India,Outside the region for the whole record,Pakistan,27
+India,Outside the region for the whole record,Bangladesh,8
+India,Outside the region for the whole record,Sri Lanka,3
+India,Outside the region for the whole record,Afghanistan,1
+South America,Moved between regions (two region labels),(several),3
+South America,Outside the region for the whole record,Grenada,11
+South America,Outside the region for the whole record,Panama,4
+South America,Outside the region for the whole record,Trinidad and Tobago,3

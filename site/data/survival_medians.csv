@@ -1,0 +1,49 @@
+grouping,group,sensors,went_offline,median_years,median_lwr,median_upr
+Region,Africa,450,372,1.1234,0.93258,1.4796
+Region,CONUS,32704,16880,3.4798,3.413,3.5468
+Region,India,640,631,0.68526,0.59515,0.75393
+Region,South America,987,575,1.7365,1.6251,1.9544
+Climate zone,"Af Tropical, rainforest",220,127,2.0789,1.7515,2.5811
+Climate zone,"Am Tropical, monsoon",205,132,1.8232,1.4298,2.2197
+Climate zone,"Aw Tropical, savannah",469,371,1.4987,1.3143,1.8146
+Climate zone,"BSh Arid, steppe, hot",1750,1319,1.0623,0.94262,1.3353
+Climate zone,"BSk Arid, steppe, cold",2317,1169,3.5208,3.3409,3.7963
+Climate zone,"BWh Arid, desert, hot",666,423,1.7453,1.4833,2.0868
+Climate zone,"BWk Arid, desert, cold",175,113,2.2782,1.979,2.8368
+Climate zone,"Cfa Temperate, no dry season, hot summer",4460,2558,2.1203,2.0137,2.2061
+Climate zone,"Cfb Temperate, no dry season, warm summer",212,132,1.7217,1.5095,1.9598
+Climate zone,"Csa Temperate, dry summer, hot summer",4362,2152,4.047,3.8958,4.1966
+Climate zone,"Csb Temperate, dry summer, warm summer",10421,5083,4.3557,4.2406,4.4666
+Climate zone,"Cwa Temperate, dry winter, hot summer",119,113,0.46441,0.41568,0.52988
+Climate zone,"Cwb Temperate, dry winter, warm summer",162,107,1.5957,1.4223,1.8345
+Climate zone,"Dfa Cold, no dry season, hot summer",4888,2621,2.2556,2.1409,2.3905
+Climate zone,"Dfb Cold, no dry season, warm summer",2035,916,3.3242,3.1274,3.5965
+Climate zone,"Dfc Cold, no dry season, cold summer",77,32,5.3583,3.7333,
+Climate zone,"Dsa Cold, dry summer, hot summer",547,285,4.6645,4.2713,5.1606
+Climate zone,"Dsb Cold, dry summer, warm summer",1075,472,3.9941,3.7843,4.3314
+Region × climate zone,"Africa · Aw Tropical, savannah",226,191,1.0575,0.78245,1.4987
+Region × climate zone,"Africa · Cwb Temperate, dry winter, warm summer",70,52,1.5276,1.1124,2.033
+Region × climate zone,"CONUS · Am Tropical, monsoon",56,41,0.5114,0.15433,0.74217
+Region × climate zone,"CONUS · BSh Arid, steppe, hot",1309,888,2.0429,1.7827,2.3997
+Region × climate zone,"CONUS · BSk Arid, steppe, cold",2278,1134,3.6111,3.3888,3.8447
+Region × climate zone,"CONUS · BWh Arid, desert, hot",525,343,1.9144,1.6313,2.4444
+Region × climate zone,"CONUS · BWk Arid, desert, cold",165,105,2.4335,2.1305,3.2421
+Region × climate zone,"CONUS · Cfa Temperate, no dry season, hot summer",4422,2536,2.1243,2.0196,2.2118
+Region × climate zone,"CONUS · Cfb Temperate, no dry season, warm summer",108,58,1.8931,1.5362,2.9711
+Region × climate zone,"CONUS · Csa Temperate, dry summer, hot summer",4333,2128,4.0759,3.9146,4.2319
+Region × climate zone,"CONUS · Csb Temperate, dry summer, warm summer",10319,5020,4.3787,4.266,4.4949
+Region × climate zone,"CONUS · Dfa Cold, no dry season, hot summer",4888,2621,2.2556,2.1409,2.3905
+Region × climate zone,"CONUS · Dfb Cold, no dry season, warm summer",2035,916,3.3242,3.1274,3.5965
+Region × climate zone,"CONUS · Dfc Cold, no dry season, cold summer",77,32,5.3583,3.7333,
+Region × climate zone,"CONUS · Dsa Cold, dry summer, hot summer",547,285,4.6645,4.2713,5.1606
+Region × climate zone,"CONUS · Dsb Cold, dry summer, warm summer",1075,472,3.9941,3.7843,4.3314
+Region × climate zone,"India · Aw Tropical, savannah",102,101,1.8115,1.3379,2.2142
+Region × climate zone,"India · BSh Arid, steppe, hot",421,414,0.59674,0.5162,0.70819
+Region × climate zone,"India · Cwa Temperate, dry winter, hot summer",95,95,0.42414,0.38934,0.48255
+Region × climate zone,"South America · Af Tropical, rainforest",186,102,2.3201,1.8144,2.7871
+Region × climate zone,"South America · Am Tropical, monsoon",110,57,3.6666,2.0611,4.5975
+Region × climate zone,"South America · Aw Tropical, savannah",125,68,2.4498,2.0773,3.2283
+Region × climate zone,"South America · BWh Arid, desert, hot",123,63,1.5201,1.2227,1.9328
+Region × climate zone,"South America · Cfb Temperate, no dry season, warm summer",97,69,1.4784,0.99464,1.8269
+Region × climate zone,"South America · Csb Temperate, dry summer, warm summer",78,44,1.1539,0.5219,2.9671
+Region × climate zone,"South America · Cwb Temperate, dry winter, warm summer",92,55,1.6898,1.5192,2.1825

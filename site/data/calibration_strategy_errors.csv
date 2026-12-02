@@ -1,0 +1,43 @@
+strategy,age_bin,n_sensors,mean_epa,bias,mae,rmse,norm_bias_pct
+Raw cf_1 (uncorrected),0-1,738,8.1939,4.3562,6.5893,15.564,53.164
+Raw cf_1 (uncorrected),1-2,296,9.1765,5.1325,7.36,17.345,55.931
+Raw cf_1 (uncorrected),2-3,203,9.5928,5.3793,7.6787,18.541,56.076
+Raw cf_1 (uncorrected),3-4,143,9.3334,6.2872,8.4336,21.779,67.363
+Raw cf_1 (uncorrected),4-5,100,8.2754,4.3101,6.3928,15.623,52.083
+Raw cf_1 (uncorrected),5+,68,9.4106,3.2717,6.4961,15.525,34.766
+Raw cf_1 (uncorrected),All,771,8.8968,4.7941,7.1184,17.248,53.885
+"EPA national correction (Barkjohn 2021), fixed",0-1,738,8.1939,0.0061316,2.8799,6.3797,0.074832
+"EPA national correction (Barkjohn 2021), fixed",1-2,296,9.1765,-0.024392,3.2091,8.0945,-0.26581
+"EPA national correction (Barkjohn 2021), fixed",2-3,203,9.5928,-0.0063441,3.4057,7.3988,-0.066134
+"EPA national correction (Barkjohn 2021), fixed",3-4,143,9.3334,0.53999,3.7043,8.965,5.7856
+"EPA national correction (Barkjohn 2021), fixed",4-5,100,8.2754,-0.088579,3.2101,7.3231,-1.0704
+"EPA national correction (Barkjohn 2021), fixed",5+,68,9.4106,-1.041,3.7612,8.3458,-11.062
+"EPA national correction (Barkjohn 2021), fixed",All,771,8.8968,-0.058294,3.2444,7.5431,-0.65522
+"Static calibration, all ages (CV)",0-1,738,8.1939,0.23199,2.6283,5.8124,2.8313
+"Static calibration, all ages (CV)",1-2,296,9.1765,-0.058858,2.9478,8.1395,-0.6414
+"Static calibration, all ages (CV)",2-3,203,9.5928,-0.1489,3.1482,6.5128,-1.5522
+"Static calibration, all ages (CV)",3-4,143,9.3334,0.31235,3.2763,7.402,3.3466
+"Static calibration, all ages (CV)",4-5,100,8.2754,0.12826,2.9242,6.0347,1.55
+"Static calibration, all ages (CV)",5+,68,9.4106,-0.87264,3.4928,7.1961,-9.2729
+"Static calibration, all ages (CV)",All,771,8.8968,-0.0069354,2.9658,6.8494,-0.077954
+Calibrated on first-year data only (CV),0-1,738,8.1939,0.0021336,2.5688,5.807,0.026039
+Calibrated on first-year data only (CV),1-2,296,9.1765,-0.25347,2.8923,7.9439,-2.7622
+Calibrated on first-year data only (CV),2-3,203,9.5928,-0.34185,3.1092,6.5377,-3.5636
+Calibrated on first-year data only (CV),3-4,143,9.3334,0.14662,3.2524,7.5344,1.571
+Calibrated on first-year data only (CV),4-5,100,8.2754,-0.096449,2.8959,6.159,-1.1655
+Calibrated on first-year data only (CV),5+,68,9.4106,-1.1097,3.4925,7.2801,-11.792
+Calibrated on first-year data only (CV),All,771,8.8968,-0.21618,2.9228,6.8326,-2.4299
+Age-aware calibration (CV),0-1,738,8.1939,-0.019011,2.6066,5.8971,-0.23201
+Age-aware calibration (CV),1-2,296,9.1765,-0.1238,2.925,8.0663,-1.3491
+Age-aware calibration (CV),2-3,203,9.5928,-0.12676,3.1955,6.5722,-1.3214
+Age-aware calibration (CV),3-4,143,9.3334,0.38196,3.3823,7.322,4.0924
+Age-aware calibration (CV),4-5,100,8.2754,0.51345,3.1325,5.7432,6.2045
+Age-aware calibration (CV),5+,68,9.4106,-0.30803,3.8336,6.8439,-3.2732
+Age-aware calibration (CV),All,771,8.8968,-0.0069027,3.023,6.7974,-0.077586
+Re-fit within each age bin (CV),0-1,738,8.1939,0.0021336,2.5688,5.807,0.026039
+Re-fit within each age bin (CV),1-2,296,9.1765,-0.027672,3.0168,8.455,-0.30156
+Re-fit within each age bin (CV),2-3,203,9.5928,-0.019879,3.2246,6.7085,-0.20722
+Re-fit within each age bin (CV),3-4,143,9.3334,-0.012967,3.3247,7.4418,-0.13893
+Re-fit within each age bin (CV),4-5,100,8.2754,-0.039265,3.156,5.7631,-0.47448
+Re-fit within each age bin (CV),5+,68,9.4106,0.076683,3.9438,7.0261,0.81485
+Re-fit within each age bin (CV),All,771,8.8968,-0.0050584,3.0427,6.9338,-0.056856

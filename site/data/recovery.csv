@@ -1,0 +1,5 @@
+region,persistently_degraded,recovered,recovered_pct,median_onset_years
+CONUS,1053,884,83.951,1.6115
+Africa,13,6,46.154,1.4274
+South America,19,12,63.158,1.8471
+India,14,10,71.429,1.0577

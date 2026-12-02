@@ -1,0 +1,395 @@
+region,year,month,sensors
+Africa,2018,1,1
+Africa,2018,5,1
+Africa,2019,3,1
+Africa,2019,4,2
+Africa,2019,5,5
+Africa,2019,7,3
+Africa,2019,8,1
+Africa,2019,9,2
+Africa,2020,1,3
+Africa,2020,2,2
+Africa,2020,3,2
+Africa,2020,4,2
+Africa,2020,5,1
+Africa,2020,6,13
+Africa,2020,9,1
+Africa,2020,10,1
+Africa,2020,11,7
+Africa,2020,12,11
+Africa,2021,1,2
+Africa,2021,2,3
+Africa,2021,3,7
+Africa,2021,4,1
+Africa,2021,6,25
+Africa,2021,7,7
+Africa,2021,8,1
+Africa,2021,9,11
+Africa,2021,10,13
+Africa,2021,11,14
+Africa,2021,12,2
+Africa,2022,1,15
+Africa,2022,2,10
+Africa,2022,3,9
+Africa,2022,4,3
+Africa,2022,5,5
+Africa,2022,6,8
+Africa,2022,7,3
+Africa,2022,8,3
+Africa,2022,9,11
+Africa,2022,10,27
+Africa,2022,11,12
+Africa,2022,12,8
+Africa,2023,1,5
+Africa,2023,2,7
+Africa,2023,3,13
+Africa,2023,4,16
+Africa,2023,5,5
+Africa,2023,6,6
+Africa,2023,7,9
+Africa,2023,8,8
+Africa,2023,9,2
+Africa,2023,10,3
+Africa,2023,11,4
+Africa,2023,12,5
+Africa,2024,1,2
+Africa,2024,2,3
+Africa,2024,3,7
+Africa,2024,4,4
+Africa,2024,5,10
+Africa,2024,6,2
+Africa,2024,7,6
+Africa,2024,8,4
+Africa,2024,9,16
+Africa,2024,10,2
+Africa,2024,11,4
+Africa,2024,12,3
+Africa,2025,1,6
+Africa,2025,2,13
+Africa,2025,3,4
+Africa,2025,4,1
+Africa,2025,5,3
+Africa,2025,6,8
+Africa,2025,7,7
+Africa,2025,8,3
+CONUS,2018,1,463
+CONUS,2018,2,86
+CONUS,2018,3,61
+CONUS,2018,4,64
+CONUS,2018,5,56
+CONUS,2018,6,58
+CONUS,2018,7,97
+CONUS,2018,8,147
+CONUS,2018,9,155
+CONUS,2018,10,120
+CONUS,2018,11,287
+CONUS,2018,12,245
+CONUS,2019,1,221
+CONUS,2019,2,157
+CONUS,2019,3,178
+CONUS,2019,4,109
+CONUS,2019,5,108
+CONUS,2019,6,79
+CONUS,2019,7,176
+CONUS,2019,8,273
+CONUS,2019,9,103
+CONUS,2019,10,101
+CONUS,2019,11,133
+CONUS,2019,12,115
+CONUS,2020,1,124
+CONUS,2020,2,69
+CONUS,2020,3,83
+CONUS,2020,4,307
+CONUS,2020,5,345
+CONUS,2020,6,135
+CONUS,2020,7,212
+CONUS,2020,8,452
+CONUS,2020,9,1746
+CONUS,2020,10,1982
+CONUS,2020,11,597
+CONUS,2020,12,504
+CONUS,2021,1,286
+CONUS,2021,2,134
+CONUS,2021,3,273
+CONUS,2021,4,311
+CONUS,2021,5,102
+CONUS,2021,6,937
+CONUS,2021,7,225
+CONUS,2021,8,1001
+CONUS,2021,9,1161
+CONUS,2021,10,412
+CONUS,2021,11,306
+CONUS,2021,12,356
+CONUS,2022,1,369
+CONUS,2022,2,332
+CONUS,2022,3,247
+CONUS,2022,4,269
+CONUS,2022,5,325
+CONUS,2022,6,517
+CONUS,2022,7,428
+CONUS,2022,8,351
+CONUS,2022,9,533
+CONUS,2022,10,576
+CONUS,2022,11,259
+CONUS,2022,12,269
+CONUS,2023,1,241
+CONUS,2023,2,332
+CONUS,2023,3,323
+CONUS,2023,4,300
+CONUS,2023,5,277
+CONUS,2023,6,635
+CONUS,2023,7,644
+CONUS,2023,8,602
+CONUS,2023,9,557
+CONUS,2023,10,320
+CONUS,2023,11,212
+CONUS,2023,12,355
+CONUS,2024,1,199
+CONUS,2024,2,249
+CONUS,2024,3,344
+CONUS,2024,4,303
+CONUS,2024,5,334
+CONUS,2024,6,440
+CONUS,2024,7,486
+CONUS,2024,8,469
+CONUS,2024,9,372
+CONUS,2024,10,343
+CONUS,2024,11,354
+CONUS,2024,12,338
+CONUS,2025,1,481
+CONUS,2025,2,415
+CONUS,2025,3,344
+CONUS,2025,4,372
+CONUS,2025,5,339
+CONUS,2025,6,550
+CONUS,2025,7,535
+CONUS,2025,8,512
+All regions,2018,1,468
+All regions,2018,2,87
+All regions,2018,3,62
+All regions,2018,4,64
+All regions,2018,5,57
+All regions,2018,6,58
+All regions,2018,7,97
+All regions,2018,8,147
+All regions,2018,9,158
+All regions,2018,10,121
+All regions,2018,11,287
+All regions,2018,12,245
+All regions,2019,1,224
+All regions,2019,2,158
+All regions,2019,3,181
+All regions,2019,4,115
+All regions,2019,5,127
+All regions,2019,6,88
+All regions,2019,7,197
+All regions,2019,8,284
+All regions,2019,9,107
+All regions,2019,10,103
+All regions,2019,11,140
+All regions,2019,12,120
+All regions,2020,1,136
+All regions,2020,2,92
+All regions,2020,3,96
+All regions,2020,4,312
+All regions,2020,5,349
+All regions,2020,6,161
+All regions,2020,7,215
+All regions,2020,8,458
+All regions,2020,9,1751
+All regions,2020,10,1994
+All regions,2020,11,642
+All regions,2020,12,584
+All regions,2021,1,313
+All regions,2021,2,154
+All regions,2021,3,318
+All regions,2021,4,315
+All regions,2021,5,103
+All regions,2021,6,985
+All regions,2021,7,239
+All regions,2021,8,1032
+All regions,2021,9,1204
+All regions,2021,10,516
+All regions,2021,11,355
+All regions,2021,12,383
+All regions,2022,1,401
+All regions,2022,2,359
+All regions,2022,3,289
+All regions,2022,4,321
+All regions,2022,5,356
+All regions,2022,6,572
+All regions,2022,7,464
+All regions,2022,8,366
+All regions,2022,9,555
+All regions,2022,10,610
+All regions,2022,11,282
+All regions,2022,12,289
+All regions,2023,1,268
+All regions,2023,2,361
+All regions,2023,3,354
+All regions,2023,4,326
+All regions,2023,5,295
+All regions,2023,6,656
+All regions,2023,7,686
+All regions,2023,8,624
+All regions,2023,9,583
+All regions,2023,10,336
+All regions,2023,11,229
+All regions,2023,12,391
+All regions,2024,1,209
+All regions,2024,2,278
+All regions,2024,3,374
+All regions,2024,4,371
+All regions,2024,5,370
+All regions,2024,6,474
+All regions,2024,7,530
+All regions,2024,8,531
+All regions,2024,9,416
+All regions,2024,10,370
+All regions,2024,11,366
+All regions,2024,12,352
+All regions,2025,1,503
+All regions,2025,2,443
+All regions,2025,3,360
+All regions,2025,4,392
+All regions,2025,5,347
+All regions,2025,6,565
+All regions,2025,7,605
+All regions,2025,8,550
+India,2018,1,1
+India,2018,2,1
+India,2018,10,1
+India,2019,1,1
+India,2019,2,1
+India,2019,3,1
+India,2019,4,1
+India,2019,5,2
+India,2019,6,3
+India,2019,7,11
+India,2019,8,9
+India,2019,10,2
+India,2019,11,5
+India,2019,12,3
+India,2020,1,6
+India,2020,2,19
+India,2020,3,11
+India,2020,7,1
+India,2020,8,5
+India,2020,9,4
+India,2020,10,6
+India,2020,11,27
+India,2020,12,62
+India,2021,1,24
+India,2021,2,1
+India,2021,3,36
+India,2021,6,11
+India,2021,7,5
+India,2021,8,25
+India,2021,9,18
+India,2021,10,70
+India,2021,11,29
+India,2021,12,21
+India,2022,1,7
+India,2022,2,2
+India,2022,3,27
+India,2022,4,44
+India,2022,5,10
+India,2022,6,32
+India,2022,7,21
+India,2022,8,1
+India,2022,9,2
+India,2022,10,1
+India,2022,11,1
+India,2023,1,3
+India,2023,3,3
+India,2023,5,1
+India,2023,6,1
+India,2023,7,2
+India,2023,8,1
+India,2023,10,1
+India,2024,1,1
+India,2024,3,2
+India,2024,4,44
+India,2024,5,4
+India,2024,6,3
+India,2025,2,2
+India,2025,3,1
+South America,2018,1,3
+South America,2018,3,1
+South America,2018,9,3
+South America,2019,1,2
+South America,2019,3,1
+South America,2019,4,3
+South America,2019,5,12
+South America,2019,6,6
+South America,2019,7,7
+South America,2019,8,1
+South America,2019,9,2
+South America,2019,11,2
+South America,2019,12,2
+South America,2020,1,3
+South America,2020,2,2
+South America,2020,4,3
+South America,2020,5,3
+South America,2020,6,13
+South America,2020,7,2
+South America,2020,8,1
+South America,2020,10,5
+South America,2020,11,11
+South America,2020,12,7
+South America,2021,1,1
+South America,2021,2,16
+South America,2021,3,2
+South America,2021,4,3
+South America,2021,5,1
+South America,2021,6,12
+South America,2021,7,2
+South America,2021,8,5
+South America,2021,9,14
+South America,2021,10,21
+South America,2021,11,6
+South America,2021,12,4
+South America,2022,1,10
+South America,2022,2,15
+South America,2022,3,6
+South America,2022,4,5
+South America,2022,5,16
+South America,2022,6,15
+South America,2022,7,12
+South America,2022,8,11
+South America,2022,9,9
+South America,2022,10,6
+South America,2022,11,10
+South America,2022,12,12
+South America,2023,1,19
+South America,2023,2,22
+South America,2023,3,15
+South America,2023,4,10
+South America,2023,5,12
+South America,2023,6,14
+South America,2023,7,31
+South America,2023,8,13
+South America,2023,9,24
+South America,2023,10,12
+South America,2023,11,13
+South America,2023,12,31
+South America,2024,1,7
+South America,2024,2,26
+South America,2024,3,21
+South America,2024,4,20
+South America,2024,5,22
+South America,2024,6,29
+South America,2024,7,38
+South America,2024,8,58
+South America,2024,9,28
+South America,2024,10,25
+South America,2024,11,8
+South America,2024,12,11
+South America,2025,1,16
+South America,2025,2,13
+South America,2025,3,11
+South America,2025,4,19
+South America,2025,5,5
+South America,2025,6,7
+South America,2025,7,63
+South America,2025,8,35

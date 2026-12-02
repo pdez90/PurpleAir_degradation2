@@ -1,0 +1,17 @@
+stratum,outcome,exposure,estimate,lwr,upr,p,sensors
+Eastern CONUS x Fire season (Jun-Oct),Next-week |A-B|,Cumulative burden (per +100 µg/m³-days),19.824,14.816,24.831,9.4983e-15,8651
+Eastern CONUS x Fire season (Jun-Oct),Next-week |A-B|,Sharp spike (per +10 µg/m³),-1.9608,-2.7534,-1.1683,1.2598e-06,8651
+Eastern CONUS x Fire season (Jun-Oct),Next-week flagged rate,Cumulative burden (per +100 µg/m³-days),0.035349,0.021722,0.048976,3.7689e-07,8651
+Eastern CONUS x Fire season (Jun-Oct),Next-week flagged rate,Sharp spike (per +10 µg/m³),-0.0025153,-0.0046812,-0.00034942,0.022859,8651
+Western CONUS x Fire season (Jun-Oct),Next-week |A-B|,Cumulative burden (per +100 µg/m³-days),2.7476,1.607,3.8882,2.3587e-06,21071
+Western CONUS x Fire season (Jun-Oct),Next-week |A-B|,Sharp spike (per +10 µg/m³),-0.29579,-0.53831,-0.053279,0.016829,21071
+Western CONUS x Fire season (Jun-Oct),Next-week flagged rate,Cumulative burden (per +100 µg/m³-days),0.0031815,0.001624,0.0047391,6.2577e-05,21071
+Western CONUS x Fire season (Jun-Oct),Next-week flagged rate,Sharp spike (per +10 µg/m³),-0.00011185,-0.00045938,0.00023568,0.52816,21071
+Eastern CONUS x Non-fire season,Next-week |A-B|,Cumulative burden (per +100 µg/m³-days),21.65,15.631,27.669,1.9321e-12,8208
+Eastern CONUS x Non-fire season,Next-week |A-B|,Sharp spike (per +10 µg/m³),-1.401,-2.228,-0.57406,0.00090218,8208
+Eastern CONUS x Non-fire season,Next-week flagged rate,Cumulative burden (per +100 µg/m³-days),0.048707,0.03021,0.067204,2.5126e-07,8208
+Eastern CONUS x Non-fire season,Next-week flagged rate,Sharp spike (per +10 µg/m³),-0.0026509,-0.0051537,-0.00014813,0.037925,8208
+Western CONUS x Non-fire season,Next-week |A-B|,Cumulative burden (per +100 µg/m³-days),19.468,17.073,21.864,9.1607e-57,19952
+Western CONUS x Non-fire season,Next-week |A-B|,Sharp spike (per +10 µg/m³),-1.0642,-1.4615,-0.66693,1.5331e-07,19952
+Western CONUS x Non-fire season,Next-week flagged rate,Cumulative burden (per +100 µg/m³-days),0.02904,0.022681,0.035399,3.8379e-19,19952
+Western CONUS x Non-fire season,Next-week flagged rate,Sharp spike (per +10 µg/m³),0.00012202,-0.00094544,0.0011895,0.82273,19952

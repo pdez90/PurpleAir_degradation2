@@ -1,0 +1,1141 @@
+region,lon_cell,lat_cell,sensors,sensors_label
+Africa,-18,14,,1-9
+Africa,-17,12,,1-9
+Africa,-17,13,,1-9
+Africa,-17,14,,1-9
+Africa,-17,16,,1-9
+Africa,-16,18,,1-9
+Africa,-14,8,,1-9
+Africa,-13,11,,1-9
+Africa,-11,6,,1-9
+Africa,-9,31,,1-9
+Africa,-5,5,,1-9
+Africa,-4,5,,1-9
+Africa,-3,7,,1-9
+Africa,-2,5,,1-9
+Africa,-2,6,,1-9
+Africa,-2,7,,1-9
+Africa,-2,8,,1-9
+Africa,-2,10,,1-9
+Africa,-2,12,,1-9
+Africa,-1,5,33,33
+Africa,-1,6,,1-9
+Africa,0,5,,1-9
+Africa,0,6,,1-9
+Africa,1,6,10,10
+Africa,1,9,,1-9
+Africa,2,13,,1-9
+Africa,3,6,14,14
+Africa,3,7,28,28
+Africa,4,7,,1-9
+Africa,4,8,,1-9
+Africa,4,12,,1-9
+Africa,5,6,,1-9
+Africa,6,5,,1-9
+Africa,6,6,,1-9
+Africa,6,7,,1-9
+Africa,7,4,,1-9
+Africa,7,6,,1-9
+Africa,7,7,,1-9
+Africa,7,8,,1-9
+Africa,7,9,,1-9
+Africa,7,10,,1-9
+Africa,8,11,,1-9
+Africa,8,12,,1-9
+Africa,8,16,,1-9
+Africa,9,0,13,13
+Africa,9,4,,1-9
+Africa,10,-1,,1-9
+Africa,12,9,,1-9
+Africa,13,-15,,1-9
+Africa,13,-13,,1-9
+Africa,13,-9,,1-9
+Africa,13,11,,1-9
+Africa,14,-23,,1-9
+Africa,15,-5,,1-9
+Africa,16,-15,,1-9
+Africa,17,-33,,1-9
+Africa,18,-35,,1-9
+Africa,18,-34,16,16
+Africa,18,4,,1-9
+Africa,21,32,,1-9
+Africa,22,-35,,1-9
+Africa,24,24,,1-9
+Africa,27,-27,,1-9
+Africa,27,-26,,1-9
+Africa,27,-13,,1-9
+Africa,27,-12,,1-9
+Africa,28,-29,,1-9
+Africa,28,-26,,1-9
+Africa,28,-16,,1-9
+Africa,28,-14,,1-9
+Africa,29,-27,,1-9
+Africa,29,-4,,1-9
+Africa,29,-2,,1-9
+Africa,30,-30,,1-9
+Africa,30,-2,14,14
+Africa,30,-1,,1-9
+Africa,30,29,,1-9
+Africa,31,-18,,1-9
+Africa,31,-1,35,35
+Africa,31,0,,1-9
+Africa,31,4,,1-9
+Africa,31,30,,1-9
+Africa,32,0,15,15
+Africa,33,0,,1-9
+Africa,34,0,,1-9
+Africa,35,3,,1-9
+Africa,36,-2,12,12
+Africa,36,-1,,1-9
+Africa,36,4,,1-9
+Africa,36,7,,1-9
+Africa,37,-2,,1-9
+Africa,38,8,13,13
+Africa,38,9,23,23
+Africa,39,-14,,1-9
+Africa,39,-7,14,14
+Africa,39,8,,1-9
+Africa,40,-13,,1-9
+Africa,40,-3,,1-9
+Africa,43,5,,1-9
+Africa,43,11,,1-9
+Africa,44,-21,,1-9
+Africa,45,-13,,1-9
+Africa,46,-16,,1-9
+Africa,47,-22,,1-9
+Africa,47,-20,,1-9
+Africa,47,-19,12,12
+Africa,49,-19,,1-9
+CONUS,-125,40,82,82
+CONUS,-125,41,21,21
+CONUS,-125,42,16,16
+CONUS,-125,43,23,23
+CONUS,-125,44,21,21
+CONUS,-125,46,14,14
+CONUS,-125,47,10,10
+CONUS,-125,48,,1-9
+CONUS,-124,37,,1-9
+CONUS,-124,38,76,76
+CONUS,-124,39,128,128
+CONUS,-124,40,46,46
+CONUS,-124,41,78,78
+CONUS,-124,42,72,72
+CONUS,-124,43,52,52
+CONUS,-124,44,222,222
+CONUS,-124,45,60,60
+CONUS,-124,46,33,33
+CONUS,-124,47,21,21
+CONUS,-124,48,46,46
+CONUS,-123,36,60,60
+CONUS,-123,37,4291,4291
+CONUS,-123,38,1332,1332
+CONUS,-123,39,58,58
+CONUS,-123,40,154,154
+CONUS,-123,41,76,76
+CONUS,-123,42,155,155
+CONUS,-123,43,45,45
+CONUS,-123,44,37,37
+CONUS,-123,45,542,542
+CONUS,-123,46,49,49
+CONUS,-123,47,1034,1034
+CONUS,-123,48,259,259
+CONUS,-122,35,12,12
+CONUS,-122,36,281,281
+CONUS,-122,37,1220,1220
+CONUS,-122,38,940,940
+CONUS,-122,39,269,269
+CONUS,-122,40,43,43
+CONUS,-122,41,13,13
+CONUS,-122,42,32,32
+CONUS,-122,43,76,76
+CONUS,-122,44,265,265
+CONUS,-122,45,73,73
+CONUS,-122,46,14,14
+CONUS,-122,47,125,125
+CONUS,-122,48,25,25
+CONUS,-121,34,59,59
+CONUS,-121,35,109,109
+CONUS,-121,36,54,54
+CONUS,-121,37,230,230
+CONUS,-121,38,378,378
+CONUS,-121,39,321,321
+CONUS,-121,40,24,24
+CONUS,-121,41,,1-9
+CONUS,-121,42,,1-9
+CONUS,-121,43,,1-9
+CONUS,-121,44,21,21
+CONUS,-121,45,18,18
+CONUS,-121,46,50,50
+CONUS,-121,47,79,79
+CONUS,-121,48,88,88
+CONUS,-120,33,,1-9
+CONUS,-120,34,262,262
+CONUS,-120,35,78,78
+CONUS,-120,36,366,366
+CONUS,-120,37,130,130
+CONUS,-120,38,112,112
+CONUS,-120,39,525,525
+CONUS,-120,40,,1-9
+CONUS,-120,41,,1-9
+CONUS,-120,43,11,11
+CONUS,-120,44,,1-9
+CONUS,-120,45,,1-9
+CONUS,-120,46,68,68
+CONUS,-120,47,24,24
+CONUS,-120,48,48,48
+CONUS,-119,33,387,387
+CONUS,-119,34,1071,1071
+CONUS,-119,35,47,47
+CONUS,-119,36,55,55
+CONUS,-119,37,81,81
+CONUS,-119,38,,1-9
+CONUS,-119,39,16,16
+CONUS,-119,40,,1-9
+CONUS,-119,43,,1-9
+CONUS,-119,44,,1-9
+CONUS,-119,45,37,37
+CONUS,-119,46,20,20
+CONUS,-119,47,19,19
+CONUS,-119,48,65,65
+CONUS,-118,32,168,168
+CONUS,-118,33,433,433
+CONUS,-118,34,210,210
+CONUS,-118,35,17,17
+CONUS,-118,36,,1-9
+CONUS,-118,37,,1-9
+CONUS,-118,38,,1-9
+CONUS,-118,39,,1-9
+CONUS,-118,40,,1-9
+CONUS,-118,41,,1-9
+CONUS,-118,42,,1-9
+CONUS,-118,43,,1-9
+CONUS,-118,44,11,11
+CONUS,-118,45,10,10
+CONUS,-118,46,14,14
+CONUS,-118,47,111,111
+CONUS,-118,48,52,52
+CONUS,-117,32,29,29
+CONUS,-117,33,113,113
+CONUS,-117,34,51,51
+CONUS,-117,35,10,10
+CONUS,-117,36,11,11
+CONUS,-117,37,,1-9
+CONUS,-117,39,,1-9
+CONUS,-117,40,,1-9
+CONUS,-117,41,,1-9
+CONUS,-117,42,,1-9
+CONUS,-117,43,90,90
+CONUS,-117,44,24,24
+CONUS,-117,45,,1-9
+CONUS,-117,46,30,30
+CONUS,-117,47,29,29
+CONUS,-117,48,21,21
+CONUS,-116,32,31,31
+CONUS,-116,33,20,20
+CONUS,-116,34,,1-9
+CONUS,-116,35,,1-9
+CONUS,-116,36,45,45
+CONUS,-116,40,,1-9
+CONUS,-116,43,10,10
+CONUS,-116,44,,1-9
+CONUS,-116,45,,1-9
+CONUS,-116,46,,1-9
+CONUS,-116,47,,1-9
+CONUS,-116,48,,1-9
+CONUS,-115,32,,1-9
+CONUS,-115,33,,1-9
+CONUS,-115,34,,1-9
+CONUS,-115,35,,1-9
+CONUS,-115,36,,1-9
+CONUS,-115,39,,1-9
+CONUS,-115,40,,1-9
+CONUS,-115,42,,1-9
+CONUS,-115,43,30,30
+CONUS,-115,44,,1-9
+CONUS,-115,45,,1-9
+CONUS,-115,46,73,73
+CONUS,-115,47,41,41
+CONUS,-115,48,39,39
+CONUS,-114,35,,1-9
+CONUS,-114,36,,1-9
+CONUS,-114,37,31,31
+CONUS,-114,39,,1-9
+CONUS,-114,41,,1-9
+CONUS,-114,42,,1-9
+CONUS,-114,43,,1-9
+CONUS,-114,45,,1-9
+CONUS,-114,46,28,28
+CONUS,-114,47,14,14
+CONUS,-114,48,12,12
+CONUS,-113,31,,1-9
+CONUS,-113,33,51,51
+CONUS,-113,34,10,10
+CONUS,-113,36,,1-9
+CONUS,-113,37,11,11
+CONUS,-113,38,,1-9
+CONUS,-113,39,,1-9
+CONUS,-113,40,56,56
+CONUS,-113,41,42,42
+CONUS,-113,42,,1-9
+CONUS,-113,43,,1-9
+CONUS,-113,45,18,18
+CONUS,-113,46,46,46
+CONUS,-113,47,,1-9
+CONUS,-113,48,,1-9
+CONUS,-112,31,,1-9
+CONUS,-112,32,23,23
+CONUS,-112,33,80,80
+CONUS,-112,34,14,14
+CONUS,-112,35,24,24
+CONUS,-112,36,,1-9
+CONUS,-112,37,,1-9
+CONUS,-112,38,,1-9
+CONUS,-112,39,,1-9
+CONUS,-112,40,660,660
+CONUS,-112,41,97,97
+CONUS,-112,42,,1-9
+CONUS,-112,43,13,13
+CONUS,-112,44,,1-9
+CONUS,-112,45,39,39
+CONUS,-112,46,10,10
+CONUS,-112,47,,1-9
+CONUS,-112,48,,1-9
+CONUS,-111,31,33,33
+CONUS,-111,32,56,56
+CONUS,-111,33,10,10
+CONUS,-111,34,,1-9
+CONUS,-111,35,,1-9
+CONUS,-111,36,,1-9
+CONUS,-111,39,,1-9
+CONUS,-111,40,,1-9
+CONUS,-111,41,,1-9
+CONUS,-111,42,,1-9
+CONUS,-111,43,46,46
+CONUS,-111,44,,1-9
+CONUS,-111,45,22,22
+CONUS,-111,46,,1-9
+CONUS,-111,47,,1-9
+CONUS,-111,48,,1-9
+CONUS,-110,32,,1-9
+CONUS,-110,34,,1-9
+CONUS,-110,35,,1-9
+CONUS,-110,36,,1-9
+CONUS,-110,37,,1-9
+CONUS,-110,38,13,13
+CONUS,-110,40,,1-9
+CONUS,-110,42,,1-9
+CONUS,-110,43,,1-9
+CONUS,-110,44,,1-9
+CONUS,-110,45,10,10
+CONUS,-110,47,,1-9
+CONUS,-110,48,,1-9
+CONUS,-109,32,22,22
+CONUS,-109,35,,1-9
+CONUS,-109,36,,1-9
+CONUS,-109,37,23,23
+CONUS,-109,38,11,11
+CONUS,-109,39,72,72
+CONUS,-109,40,,1-9
+CONUS,-109,42,,1-9
+CONUS,-109,43,,1-9
+CONUS,-109,45,16,16
+CONUS,-109,46,,1-9
+CONUS,-108,32,,1-9
+CONUS,-108,34,,1-9
+CONUS,-108,35,,1-9
+CONUS,-108,36,,1-9
+CONUS,-108,37,54,54
+CONUS,-108,38,22,22
+CONUS,-108,39,37,37
+CONUS,-108,40,,1-9
+CONUS,-108,44,,1-9
+CONUS,-108,45,10,10
+CONUS,-108,46,,1-9
+CONUS,-108,48,,1-9
+CONUS,-107,31,39,39
+CONUS,-107,32,,1-9
+CONUS,-107,34,,1-9
+CONUS,-107,35,60,60
+CONUS,-107,36,10,10
+CONUS,-107,37,,1-9
+CONUS,-107,38,26,26
+CONUS,-107,39,71,71
+CONUS,-107,40,30,30
+CONUS,-107,41,,1-9
+CONUS,-107,42,,1-9
+CONUS,-107,44,,1-9
+CONUS,-107,45,,1-9
+CONUS,-107,46,,1-9
+CONUS,-107,47,,1-9
+CONUS,-107,48,,1-9
+CONUS,-106,32,,1-9
+CONUS,-106,33,10,10
+CONUS,-106,34,,1-9
+CONUS,-106,35,36,36
+CONUS,-106,36,11,11
+CONUS,-106,37,10,10
+CONUS,-106,38,16,16
+CONUS,-106,39,275,275
+CONUS,-106,40,284,284
+CONUS,-106,41,25,25
+CONUS,-106,42,,1-9
+CONUS,-106,44,,1-9
+CONUS,-106,45,,1-9
+CONUS,-106,46,,1-9
+CONUS,-106,47,,1-9
+CONUS,-106,48,,1-9
+CONUS,-105,29,,1-9
+CONUS,-105,32,,1-9
+CONUS,-105,33,,1-9
+CONUS,-105,36,,1-9
+CONUS,-105,37,,1-9
+CONUS,-105,38,53,53
+CONUS,-105,39,168,168
+CONUS,-105,40,20,20
+CONUS,-105,41,16,16
+CONUS,-105,45,,1-9
+CONUS,-105,46,,1-9
+CONUS,-105,47,,1-9
+CONUS,-105,48,,1-9
+CONUS,-104,29,,1-9
+CONUS,-104,32,,1-9
+CONUS,-104,37,,1-9
+CONUS,-104,38,,1-9
+CONUS,-104,39,,1-9
+CONUS,-104,40,,1-9
+CONUS,-104,41,,1-9
+CONUS,-104,42,,1-9
+CONUS,-104,43,,1-9
+CONUS,-104,44,,1-9
+CONUS,-104,46,,1-9
+CONUS,-104,48,,1-9
+CONUS,-103,31,,1-9
+CONUS,-103,36,,1-9
+CONUS,-103,37,,1-9
+CONUS,-103,38,,1-9
+CONUS,-103,39,,1-9
+CONUS,-103,40,,1-9
+CONUS,-103,41,,1-9
+CONUS,-103,42,,1-9
+CONUS,-103,46,,1-9
+CONUS,-103,47,,1-9
+CONUS,-103,48,,1-9
+CONUS,-102,33,,1-9
+CONUS,-102,34,,1-9
+CONUS,-102,35,,1-9
+CONUS,-102,36,,1-9
+CONUS,-102,37,,1-9
+CONUS,-102,39,,1-9
+CONUS,-102,40,,1-9
+CONUS,-102,41,,1-9
+CONUS,-102,44,,1-9
+CONUS,-102,45,,1-9
+CONUS,-102,47,,1-9
+CONUS,-102,48,,1-9
+CONUS,-101,29,,1-9
+CONUS,-101,39,,1-9
+CONUS,-101,40,,1-9
+CONUS,-101,41,,1-9
+CONUS,-101,42,,1-9
+CONUS,-101,44,,1-9
+CONUS,-101,45,,1-9
+CONUS,-101,46,,1-9
+CONUS,-101,48,,1-9
+CONUS,-100,26,,1-9
+CONUS,-100,28,,1-9
+CONUS,-100,29,,1-9
+CONUS,-100,30,,1-9
+CONUS,-100,32,,1-9
+CONUS,-100,35,,1-9
+CONUS,-100,38,,1-9
+CONUS,-100,40,,1-9
+CONUS,-100,41,,1-9
+CONUS,-100,42,,1-9
+CONUS,-100,43,,1-9
+CONUS,-100,44,10,10
+CONUS,-100,48,,1-9
+CONUS,-99,26,11,11
+CONUS,-99,29,93,93
+CONUS,-99,30,20,20
+CONUS,-99,31,,1-9
+CONUS,-99,32,,1-9
+CONUS,-99,34,,1-9
+CONUS,-99,36,,1-9
+CONUS,-99,37,,1-9
+CONUS,-99,38,,1-9
+CONUS,-99,40,,1-9
+CONUS,-99,41,,1-9
+CONUS,-99,42,,1-9
+CONUS,-99,45,,1-9
+CONUS,-99,46,,1-9
+CONUS,-99,47,,1-9
+CONUS,-98,25,,1-9
+CONUS,-98,26,,1-9
+CONUS,-98,27,,1-9
+CONUS,-98,28,,1-9
+CONUS,-98,29,10,10
+CONUS,-98,30,151,151
+CONUS,-98,31,,1-9
+CONUS,-98,32,31,31
+CONUS,-98,33,93,93
+CONUS,-98,34,,1-9
+CONUS,-98,35,,1-9
+CONUS,-98,36,,1-9
+CONUS,-98,37,,1-9
+CONUS,-98,38,,1-9
+CONUS,-98,40,,1-9
+CONUS,-98,41,,1-9
+CONUS,-98,42,12,12
+CONUS,-98,47,,1-9
+CONUS,-98,48,,1-9
+CONUS,-97,29,,1-9
+CONUS,-97,30,,1-9
+CONUS,-97,32,61,61
+CONUS,-97,33,53,53
+CONUS,-97,34,,1-9
+CONUS,-97,35,,1-9
+CONUS,-97,36,,1-9
+CONUS,-97,37,,1-9
+CONUS,-97,38,,1-9
+CONUS,-97,39,15,15
+CONUS,-97,40,29,29
+CONUS,-97,41,15,15
+CONUS,-97,42,15,15
+CONUS,-97,43,,1-9
+CONUS,-97,45,,1-9
+CONUS,-97,46,,1-9
+CONUS,-97,48,,1-9
+CONUS,-96,29,159,159
+CONUS,-96,30,21,21
+CONUS,-96,32,,1-9
+CONUS,-96,34,15,15
+CONUS,-96,35,,1-9
+CONUS,-96,36,,1-9
+CONUS,-96,37,,1-9
+CONUS,-96,38,10,10
+CONUS,-96,39,,1-9
+CONUS,-96,40,,1-9
+CONUS,-96,41,15,15
+CONUS,-96,42,,1-9
+CONUS,-96,43,,1-9
+CONUS,-96,44,,1-9
+CONUS,-96,45,,1-9
+CONUS,-96,46,,1-9
+CONUS,-96,47,,1-9
+CONUS,-96,48,,1-9
+CONUS,-95,29,,1-9
+CONUS,-95,30,12,12
+CONUS,-95,31,,1-9
+CONUS,-95,32,11,11
+CONUS,-95,33,,1-9
+CONUS,-95,34,,1-9
+CONUS,-95,35,,1-9
+CONUS,-95,36,17,17
+CONUS,-95,37,,1-9
+CONUS,-95,38,12,12
+CONUS,-95,39,62,62
+CONUS,-95,42,,1-9
+CONUS,-95,43,,1-9
+CONUS,-95,44,,1-9
+CONUS,-95,45,,1-9
+CONUS,-95,46,,1-9
+CONUS,-95,47,,1-9
+CONUS,-95,48,,1-9
+CONUS,-94,29,,1-9
+CONUS,-94,30,17,17
+CONUS,-94,32,,1-9
+CONUS,-94,33,,1-9
+CONUS,-94,34,,1-9
+CONUS,-94,36,,1-9
+CONUS,-94,41,31,31
+CONUS,-94,42,,1-9
+CONUS,-94,43,,1-9
+CONUS,-94,44,189,189
+CONUS,-94,45,82,82
+CONUS,-94,46,11,11
+CONUS,-94,47,,1-9
+CONUS,-93,30,,1-9
+CONUS,-93,31,16,16
+CONUS,-93,32,,1-9
+CONUS,-93,34,20,20
+CONUS,-93,35,,1-9
+CONUS,-93,36,,1-9
+CONUS,-93,38,,1-9
+CONUS,-93,39,,1-9
+CONUS,-93,40,,1-9
+CONUS,-93,41,,1-9
+CONUS,-93,42,,1-9
+CONUS,-93,43,17,17
+CONUS,-93,44,35,35
+CONUS,-93,45,18,18
+CONUS,-93,46,25,25
+CONUS,-93,47,,1-9
+CONUS,-93,48,,1-9
+CONUS,-92,30,,1-9
+CONUS,-92,33,,1-9
+CONUS,-92,34,,1-9
+CONUS,-92,36,,1-9
+CONUS,-92,37,,1-9
+CONUS,-92,38,,1-9
+CONUS,-92,39,,1-9
+CONUS,-92,40,,1-9
+CONUS,-92,41,50,50
+CONUS,-92,42,13,13
+CONUS,-92,43,11,11
+CONUS,-92,44,24,24
+CONUS,-92,45,,1-9
+CONUS,-92,46,,1-9
+CONUS,-92,47,,1-9
+CONUS,-91,29,30,30
+CONUS,-91,30,17,17
+CONUS,-91,32,,1-9
+CONUS,-91,33,,1-9
+CONUS,-91,34,,1-9
+CONUS,-91,35,,1-9
+CONUS,-91,37,,1-9
+CONUS,-91,38,61,61
+CONUS,-91,41,,1-9
+CONUS,-91,42,,1-9
+CONUS,-91,43,,1-9
+CONUS,-91,44,,1-9
+CONUS,-91,45,,1-9
+CONUS,-91,46,,1-9
+CONUS,-91,47,,1-9
+CONUS,-91,48,,1-9
+CONUS,-90,29,,1-9
+CONUS,-90,30,,1-9
+CONUS,-90,31,,1-9
+CONUS,-90,34,,1-9
+CONUS,-90,35,,1-9
+CONUS,-90,36,,1-9
+CONUS,-90,37,,1-9
+CONUS,-90,38,12,12
+CONUS,-90,39,,1-9
+CONUS,-90,40,,1-9
+CONUS,-90,41,,1-9
+CONUS,-90,42,29,29
+CONUS,-90,43,48,48
+CONUS,-90,44,,1-9
+CONUS,-90,45,,1-9
+CONUS,-90,46,,1-9
+CONUS,-89,30,13,13
+CONUS,-89,31,,1-9
+CONUS,-89,32,,1-9
+CONUS,-89,33,,1-9
+CONUS,-89,34,,1-9
+CONUS,-89,35,,1-9
+CONUS,-89,36,,1-9
+CONUS,-89,39,,1-9
+CONUS,-89,40,25,25
+CONUS,-89,41,75,75
+CONUS,-89,42,23,23
+CONUS,-89,43,20,20
+CONUS,-89,44,11,11
+CONUS,-89,46,,1-9
+CONUS,-89,47,12,12
+CONUS,-88,30,20,20
+CONUS,-88,31,,1-9
+CONUS,-88,32,,1-9
+CONUS,-88,33,,1-9
+CONUS,-88,34,,1-9
+CONUS,-88,35,,1-9
+CONUS,-88,36,,1-9
+CONUS,-88,37,,1-9
+CONUS,-88,38,,1-9
+CONUS,-88,39,,1-9
+CONUS,-88,40,,1-9
+CONUS,-88,41,247,247
+CONUS,-88,42,35,35
+CONUS,-88,43,28,28
+CONUS,-88,44,,1-9
+CONUS,-88,45,,1-9
+CONUS,-88,46,11,11
+CONUS,-88,47,,1-9
+CONUS,-87,30,,1-9
+CONUS,-87,31,,1-9
+CONUS,-87,32,,1-9
+CONUS,-87,33,69,69
+CONUS,-87,34,11,11
+CONUS,-87,35,,1-9
+CONUS,-87,36,31,31
+CONUS,-87,37,,1-9
+CONUS,-87,38,,1-9
+CONUS,-87,39,58,58
+CONUS,-87,40,16,16
+CONUS,-87,41,13,13
+CONUS,-87,42,,1-9
+CONUS,-87,43,14,14
+CONUS,-87,44,,1-9
+CONUS,-87,46,,1-9
+CONUS,-86,30,,1-9
+CONUS,-86,32,,1-9
+CONUS,-86,33,,1-9
+CONUS,-86,34,,1-9
+CONUS,-86,35,20,20
+CONUS,-86,36,,1-9
+CONUS,-86,37,,1-9
+CONUS,-86,38,20,20
+CONUS,-86,39,,1-9
+CONUS,-86,40,,1-9
+CONUS,-86,41,,1-9
+CONUS,-86,42,57,57
+CONUS,-86,43,,1-9
+CONUS,-86,44,13,13
+CONUS,-86,45,13,13
+CONUS,-86,46,,1-9
+CONUS,-85,29,,1-9
+CONUS,-85,30,17,17
+CONUS,-85,31,,1-9
+CONUS,-85,32,,1-9
+CONUS,-85,33,91,91
+CONUS,-85,34,21,21
+CONUS,-85,35,19,19
+CONUS,-85,36,,1-9
+CONUS,-85,37,,1-9
+CONUS,-85,38,,1-9
+CONUS,-85,39,151,151
+CONUS,-85,40,,1-9
+CONUS,-85,41,,1-9
+CONUS,-85,42,16,16
+CONUS,-85,43,,1-9
+CONUS,-85,45,10,10
+CONUS,-85,46,10,10
+CONUS,-84,31,,1-9
+CONUS,-84,32,,1-9
+CONUS,-84,33,22,22
+CONUS,-84,34,18,18
+CONUS,-84,35,75,75
+CONUS,-84,36,12,12
+CONUS,-84,37,,1-9
+CONUS,-84,39,39,39
+CONUS,-84,40,117,117
+CONUS,-84,41,25,25
+CONUS,-84,42,174,174
+CONUS,-84,43,,1-9
+CONUS,-84,44,,1-9
+CONUS,-84,45,,1-9
+CONUS,-83,26,10,10
+CONUS,-83,27,68,68
+CONUS,-83,28,15,15
+CONUS,-83,29,35,35
+CONUS,-83,32,,1-9
+CONUS,-83,33,,1-9
+CONUS,-83,34,15,15
+CONUS,-83,35,72,72
+CONUS,-83,36,36,36
+CONUS,-83,37,17,17
+CONUS,-83,38,12,12
+CONUS,-83,39,46,46
+CONUS,-83,40,29,29
+CONUS,-83,41,,1-9
+CONUS,-83,42,22,22
+CONUS,-83,43,,1-9
+CONUS,-82,24,,1-9
+CONUS,-82,25,,1-9
+CONUS,-82,26,,1-9
+CONUS,-82,27,,1-9
+CONUS,-82,28,22,22
+CONUS,-82,29,,1-9
+CONUS,-82,30,24,24
+CONUS,-82,31,,1-9
+CONUS,-82,32,44,44
+CONUS,-82,33,17,17
+CONUS,-82,34,,1-9
+CONUS,-82,35,14,14
+CONUS,-82,36,10,10
+CONUS,-82,37,20,20
+CONUS,-82,38,21,21
+CONUS,-82,39,22,22
+CONUS,-82,40,16,16
+CONUS,-82,41,69,69
+CONUS,-81,24,,1-9
+CONUS,-81,25,30,30
+CONUS,-81,26,42,42
+CONUS,-81,27,,1-9
+CONUS,-81,28,,1-9
+CONUS,-81,31,,1-9
+CONUS,-81,32,13,13
+CONUS,-81,33,,1-9
+CONUS,-81,34,,1-9
+CONUS,-81,35,137,137
+CONUS,-81,36,14,14
+CONUS,-81,37,18,18
+CONUS,-81,38,,1-9
+CONUS,-81,39,28,28
+CONUS,-81,40,338,338
+CONUS,-81,41,18,18
+CONUS,-81,42,,1-9
+CONUS,-80,32,18,18
+CONUS,-80,33,,1-9
+CONUS,-80,34,,1-9
+CONUS,-80,35,61,61
+CONUS,-80,36,42,42
+CONUS,-80,37,,1-9
+CONUS,-80,38,,1-9
+CONUS,-80,39,21,21
+CONUS,-80,40,327,327
+CONUS,-80,41,,1-9
+CONUS,-80,42,,1-9
+CONUS,-80,43,,1-9
+CONUS,-79,33,,1-9
+CONUS,-79,34,25,25
+CONUS,-79,35,160,160
+CONUS,-79,36,31,31
+CONUS,-79,37,14,14
+CONUS,-79,38,21,21
+CONUS,-79,39,,1-9
+CONUS,-79,40,,1-9
+CONUS,-79,41,,1-9
+CONUS,-79,42,53,53
+CONUS,-79,43,14,14
+CONUS,-78,33,,1-9
+CONUS,-78,34,12,12
+CONUS,-78,35,21,21
+CONUS,-78,36,16,16
+CONUS,-78,37,81,81
+CONUS,-78,38,192,192
+CONUS,-78,39,121,121
+CONUS,-78,40,33,33
+CONUS,-78,41,,1-9
+CONUS,-78,42,13,13
+CONUS,-78,43,22,22
+CONUS,-77,34,,1-9
+CONUS,-77,35,,1-9
+CONUS,-77,36,43,43
+CONUS,-77,37,19,19
+CONUS,-77,38,283,283
+CONUS,-77,39,119,119
+CONUS,-77,40,51,51
+CONUS,-77,41,,1-9
+CONUS,-77,42,41,41
+CONUS,-77,43,,1-9
+CONUS,-77,44,,1-9
+CONUS,-76,36,,1-9
+CONUS,-76,37,,1-9
+CONUS,-76,38,22,22
+CONUS,-76,39,227,227
+CONUS,-76,40,190,190
+CONUS,-76,41,85,85
+CONUS,-76,42,19,19
+CONUS,-76,43,13,13
+CONUS,-76,44,,1-9
+CONUS,-75,39,15,15
+CONUS,-75,40,232,232
+CONUS,-75,41,65,65
+CONUS,-75,42,30,30
+CONUS,-75,43,,1-9
+CONUS,-75,44,,1-9
+CONUS,-74,40,196,196
+CONUS,-74,41,151,151
+CONUS,-74,42,106,106
+CONUS,-74,43,15,15
+CONUS,-74,44,23,23
+CONUS,-73,40,11,11
+CONUS,-73,41,142,142
+CONUS,-73,42,194,194
+CONUS,-73,43,43,43
+CONUS,-73,44,58,58
+CONUS,-72,41,81,81
+CONUS,-72,42,385,385
+CONUS,-72,43,122,122
+CONUS,-72,44,,1-9
+CONUS,-72,45,,1-9
+CONUS,-71,41,65,65
+CONUS,-71,42,81,81
+CONUS,-71,43,67,67
+CONUS,-71,44,29,29
+CONUS,-70,41,,1-9
+CONUS,-70,43,,1-9
+CONUS,-70,44,17,17
+CONUS,-70,45,,1-9
+CONUS,-69,44,15,15
+CONUS,-69,45,,1-9
+CONUS,-69,46,,1-9
+CONUS,-68,44,,1-9
+CONUS,-68,46,,1-9
+India,72,18,,1-9
+India,72,19,,1-9
+India,72,23,,1-9
+India,73,18,,1-9
+India,74,30,,1-9
+India,74,31,,1-9
+India,75,12,,1-9
+India,75,26,,1-9
+India,75,29,,1-9
+India,75,30,,1-9
+India,75,31,,1-9
+India,75,32,,1-9
+India,76,28,,1-9
+India,76,29,,1-9
+India,76,30,,1-9
+India,77,12,30,30
+India,77,13,59,59
+India,77,28,374,374
+India,77,34,,1-9
+India,78,13,,1-9
+India,78,17,,1-9
+India,78,20,,1-9
+India,78,28,,1-9
+India,79,25,,1-9
+India,79,26,,1-9
+India,79,27,,1-9
+India,80,26,29,29
+India,80,27,,1-9
+India,81,21,,1-9
+India,81,25,,1-9
+India,81,26,,1-9
+India,81,27,11,11
+India,82,25,33,33
+India,83,25,,1-9
+India,85,23,,1-9
+India,85,24,,1-9
+India,87,22,,1-9
+India,87,23,,1-9
+India,87,24,,1-9
+India,88,22,,1-9
+India,88,23,,1-9
+India,88,27,,1-9
+South America,-82,-6,,1-9
+South America,-82,-5,,1-9
+South America,-81,-6,,1-9
+South America,-81,-4,,1-9
+South America,-80,-9,,1-9
+South America,-80,-7,,1-9
+South America,-80,-6,,1-9
+South America,-80,-3,,1-9
+South America,-79,-10,,1-9
+South America,-79,-8,12,12
+South America,-79,-6,,1-9
+South America,-79,-1,,1-9
+South America,-78,-13,33,33
+South America,-78,-12,17,17
+South America,-78,-11,,1-9
+South America,-78,-10,11,11
+South America,-78,-7,,1-9
+South America,-78,-6,,1-9
+South America,-78,1,,1-9
+South America,-78,3,,1-9
+South America,-77,-14,,1-9
+South America,-77,-13,31,31
+South America,-77,-12,,1-9
+South America,-77,-11,,1-9
+South America,-77,-10,,1-9
+South America,-77,-7,,1-9
+South America,-77,-6,,1-9
+South America,-77,-1,,1-9
+South America,-77,0,,1-9
+South America,-77,3,12,12
+South America,-76,-15,,1-9
+South America,-76,-14,,1-9
+South America,-76,-13,10,10
+South America,-76,-12,,1-9
+South America,-76,-10,,1-9
+South America,-76,4,,1-9
+South America,-76,5,11,11
+South America,-76,6,51,51
+South America,-76,10,,1-9
+South America,-75,-14,,1-9
+South America,-75,-13,,1-9
+South America,-75,-12,,1-9
+South America,-75,-11,,1-9
+South America,-75,-10,,1-9
+South America,-75,-9,,1-9
+South America,-75,4,20,20
+South America,-75,10,,1-9
+South America,-74,-42,,1-9
+South America,-74,-40,,1-9
+South America,-74,-37,,1-9
+South America,-74,-14,,1-9
+South America,-74,-4,,1-9
+South America,-74,4,,1-9
+South America,-74,5,15,15
+South America,-74,7,,1-9
+South America,-73,-42,,1-9
+South America,-73,-40,,1-9
+South America,-73,-39,15,15
+South America,-73,-38,,1-9
+South America,-73,-15,,1-9
+South America,-73,-14,,1-9
+South America,-73,-9,,1-9
+South America,-73,-8,,1-9
+South America,-73,2,,1-9
+South America,-73,7,,1-9
+South America,-72,-42,,1-9
+South America,-72,-39,,1-9
+South America,-72,-36,,1-9
+South America,-72,-35,,1-9
+South America,-72,-34,,1-9
+South America,-72,-18,,1-9
+South America,-72,-17,,1-9
+South America,-72,-14,,1-9
+South America,-72,-13,,1-9
+South America,-72,-10,,1-9
+South America,-72,-8,,1-9
+South America,-71,-35,14,14
+South America,-71,-34,83,83
+South America,-71,-33,,1-9
+South America,-71,-30,,1-9
+South America,-71,-25,,1-9
+South America,-71,-19,,1-9
+South America,-71,-18,,1-9
+South America,-71,-16,11,11
+South America,-71,-15,,1-9
+South America,-71,-14,,1-9
+South America,-71,-13,,1-9
+South America,-71,-10,,1-9
+South America,-71,-9,,1-9
+South America,-71,-8,,1-9
+South America,-71,-5,,1-9
+South America,-70,-17,,1-9
+South America,-70,-16,,1-9
+South America,-70,-15,,1-9
+South America,-70,-13,,1-9
+South America,-70,-12,,1-9
+South America,-70,-11,,1-9
+South America,-70,-9,,1-9
+South America,-70,-7,,1-9
+South America,-70,-5,,1-9
+South America,-69,-17,,1-9
+South America,-69,-12,14,14
+South America,-69,-11,,1-9
+South America,-69,-10,,1-9
+South America,-69,-7,,1-9
+South America,-69,-4,,1-9
+South America,-68,-11,,1-9
+South America,-68,-10,,1-9
+South America,-68,-9,,1-9
+South America,-68,-8,,1-9
+South America,-68,-4,,1-9
+South America,-68,-3,,1-9
+South America,-68,-1,,1-9
+South America,-67,-18,,1-9
+South America,-67,-5,,1-9
+South America,-67,-4,,1-9
+South America,-67,-3,,1-9
+South America,-67,-2,,1-9
+South America,-66,-25,16,16
+South America,-66,-20,,1-9
+South America,-66,-11,,1-9
+South America,-66,-3,,1-9
+South America,-66,-2,,1-9
+South America,-66,-1,,1-9
+South America,-65,-32,,1-9
+South America,-65,-8,,1-9
+South America,-65,-7,,1-9
+South America,-65,-4,,1-9
+South America,-65,-3,,1-9
+South America,-64,-21,,1-9
+South America,-64,-18,,1-9
+South America,-64,-13,,1-9
+South America,-64,-11,,1-9
+South America,-64,-9,,1-9
+South America,-64,-8,,1-9
+South America,-64,-6,,1-9
+South America,-64,-5,,1-9
+South America,-63,-11,,1-9
+South America,-63,-8,,1-9
+South America,-63,-4,,1-9
+South America,-63,-1,,1-9
+South America,-63,8,,1-9
+South America,-62,-12,,1-9
+South America,-62,-9,,1-9
+South America,-62,-8,,1-9
+South America,-62,-6,,1-9
+South America,-62,-4,,1-9
+South America,-62,1,,1-9
+South America,-62,3,,1-9
+South America,-62,4,,1-9
+South America,-61,-6,,1-9
+South America,-61,-4,18,18
+South America,-61,-3,,1-9
+South America,-61,2,,1-9
+South America,-61,3,,1-9
+South America,-61,4,,1-9
+South America,-60,-36,,1-9
+South America,-60,-16,,1-9
+South America,-60,-8,,1-9
+South America,-60,-5,,1-9
+South America,-60,-4,13,13
+South America,-60,-3,,1-9
+South America,-59,-35,,1-9
+South America,-59,-12,,1-9
+South America,-59,-10,,1-9
+South America,-59,-4,,1-9
+South America,-59,-3,,1-9
+South America,-59,6,,1-9
+South America,-58,-26,,1-9
+South America,-58,-20,,1-9
+South America,-58,-19,,1-9
+South America,-58,-18,,1-9
+South America,-58,-16,,1-9
+South America,-58,-14,,1-9
+South America,-58,-4,,1-9
+South America,-58,-3,,1-9
+South America,-57,-21,,1-9
+South America,-57,-18,,1-9
+South America,-57,-17,,1-9
+South America,-57,-16,,1-9
+South America,-57,-10,,1-9
+South America,-57,-3,,1-9
+South America,-56,-17,,1-9
+South America,-56,-16,,1-9
+South America,-56,-12,,1-9
+South America,-56,-8,,1-9
+South America,-56,-3,,1-9
+South America,-55,-26,,1-9
+South America,-55,-25,,1-9
+South America,-55,-16,,1-9
+South America,-55,-12,,1-9
+South America,-55,-3,,1-9
+South America,-54,-27,,1-9
+South America,-54,-16,,1-9
+South America,-54,-13,,1-9
+South America,-53,-25,,1-9
+South America,-53,-24,,1-9
+South America,-53,-14,,1-9
+South America,-53,-4,,1-9
+South America,-53,-1,,1-9
+South America,-52,-26,,1-9
+South America,-52,-24,,1-9
+South America,-52,-7,,1-9
+South America,-52,-1,,1-9
+South America,-52,0,,1-9
+South America,-52,3,,1-9
+South America,-51,-30,,1-9
+South America,-51,-26,,1-9
+South America,-51,-12,,1-9
+South America,-51,-2,,1-9
+South America,-51,1,,1-9
+South America,-51,2,,1-9
+South America,-50,-27,,1-9
+South America,-50,-26,37,37
+South America,-50,-12,,1-9
+South America,-50,-6,,1-9
+South America,-49,-26,,1-9
+South America,-49,-25,,1-9
+South America,-49,-16,,1-9
+South America,-49,-11,,1-9
+South America,-49,-10,,1-9
+South America,-49,-9,,1-9
+South America,-49,-6,,1-9
+South America,-49,-2,23,23
+South America,-48,-16,,1-9
+South America,-48,-6,,1-9
+South America,-48,-5,,1-9
+South America,-48,-3,,1-9
+South America,-48,-2,,1-9
+South America,-48,-1,,1-9
+South America,-47,-24,13,13
+South America,-47,-23,,1-9
+South America,-47,-6,,1-9
+South America,-47,-4,,1-9
+South America,-47,-2,,1-9
+South America,-46,-24,,1-9
+South America,-45,-23,,1-9
+South America,-45,-3,,1-9
+South America,-44,-23,,1-9
+South America,-43,-20,,1-9
+South America,-41,-21,,1-9
+South America,-39,-13,,1-9
+South America,-39,-4,,1-9
+South America,-38,-8,,1-9
