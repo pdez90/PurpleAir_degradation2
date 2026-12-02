@@ -1012,6 +1012,30 @@
         "RemoteSha": "2.0.5"
       }
     },
+    "maps": {
+      "Source": "CRAN",
+      "Repository": "https://cloud.r-project.org",
+      "description": {
+        "Package": "maps",
+        "Title": "Draw Geographical Maps",
+        "Version": "3.4.2.1",
+        "Date": "2023-12-14",
+        "Author": "Original S code by Richard A. Becker and Allan R. Wilks.\n\tR version by Ray Brownrigg.\n        Enhancements by Thomas P Minka and Alex Deckmyn.",
+        "Description": "Display of maps.  Projection code and larger maps are in\n             separate packages ('mapproj' and 'mapdata').",
+        "Depends": "R (>= 3.5.0)",
+        "Imports": "graphics, utils",
+        "LazyData": "yes",
+        "Suggests": "mapproj (>= 1.2-0), mapdata (>= 2.3.0), sp, rnaturalearth",
+        "License": "GPL-2",
+        "Maintainer": "Alex Deckmyn <alex.deckmyn@meteo.be>",
+        "NeedsCompilation": "yes",
+        "Repository": "CRAN",
+        "Packaged": "2024-11-10 08:55:52 UTC; ripley",
+        "Date/Publication": "2024-11-10 11:14:34 UTC",
+        "Built": "R 4.5.0; aarch64-apple-darwin20; 2025-03-31 21:52:34 UTC; unix",
+        "Archs": "maps.so.dSYM"
+      }
+    },
     "memoise": {
       "Source": "CRAN",
       "Repository": "https://cloud.r-project.org",
@@ -1514,7 +1538,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "7d198321f6357ef0d7696ec68de454cd"
+      "checksum": "29025f767957cdde2c9d90257b35871d"
     },
     "build_site_data.py": {
       "checksum": "8357435dd1342867b74399689abee4a0"
