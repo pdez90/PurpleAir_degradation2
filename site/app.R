@@ -6,6 +6,7 @@ library(shiny)
 library(bslib)
 library(ggplot2)
 library(DT)
+library(maps)   # world outlines for the maps; loaded here so the deployment manifest includes it
 
 # ---------------------------------------------------------------- data
 rd <- function(f) read.csv(file.path("data", f), check.names = FALSE, encoding = "UTF-8", stringsAsFactors = FALSE)
