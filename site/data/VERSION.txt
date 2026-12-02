@@ -1,0 +1,2 @@
+Results of the region-restricted rerun of 1 Dec 2026 (34,781 sensors).
+Groups with fewer than 10 sensors are not shown.
