@@ -25,7 +25,7 @@ ls -1 "$ROOT/main_figures"/*.png
 
 step "3/7 Check every number quoted in the paper"
 Rscript verify_paper_numbers.R | tee logs/verify_paper_numbers.log || fail "verify_paper_numbers.R"
-if grep -q "FAIL" logs/verify_paper_numbers.log; then fail "verify_paper_numbers.R reported a FAIL (see above)"; fi
+if grep -q "\[FAIL\]" logs/verify_paper_numbers.log; then fail "verify_paper_numbers.R reported a FAIL (see above)"; fi
 
 step "4/7 Build the website tables"
 python3 site/build_site_data.py "$ROOT" || fail "build_site_data.py"
