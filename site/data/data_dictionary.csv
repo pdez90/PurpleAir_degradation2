@@ -156,10 +156,21 @@ calibration_variance.csv,pct_of_residual_variance,"The share of the remaining er
 permanently_degraded_sensors.csv,purpleair_sensor_index,The sensor's public PurpleAir index number.
 permanently_degraded_sensors.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 permanently_degraded_sensors.csv,class,Permanently degraded means the two channels disagreed on several measures from some point onward and never recovered. A change point means a statistical break in the record was also found.
-permanently_degraded_sensors.csv,onset_age_years,"Sensor age, in years, when the lasting disagreement began."
-permanently_degraded_sensors.csv,last_observed_age_years,"Sensor age, in years, at its last observation in the study."
-permanently_degraded_sensors.csv,mean_abs_ab,"The sensor's average channel disagreement |A−B| over its whole record, in µg/m³."
-permanently_degraded_sensors.csv,mean_flagged_pct,"The share of the sensor's hours that were flagged, in percent. The flag compares each sensor with its own usual level of disagreement, so a sensor that disagreed from the very start can show few flagged hours. This is why the permanent class also uses the absolute and relative disagreement."
+permanently_degraded_sensors.csv,first_month,The first calendar month with data from the sensor in this study (2018 onward).
+permanently_degraded_sensors.csv,onset_month,"The calendar month in which the lasting disagreement began, accurate to about a month."
+permanently_degraded_sensors.csv,last_month,The last calendar month with data from the sensor in this study.
+permanently_degraded_sensors.csv,years_reporting,"Sensor age, in years, at its last observation: how long it had been running in our data."
+permanently_degraded_sensors.csv,onset_age_years,"Sensor age, in years, when the lasting disagreement began. This is when its data stopped being trustworthy."
+permanently_degraded_sensors.csv,years_degraded,Years of data the sensor kept sending after the onset.
+permanently_degraded_sensors.csv,share_after_onset_pct,"The share of the sensor's record, in percent, that came after the onset, so how much of its data should be treated with suspicion."
+permanently_degraded_sensors.csv,change_point_age_years,"For sensors with a clear statistical break, the age in years at which it happened. Blank otherwise."
+permanently_degraded_sensors.csv,mean_abs_ab,"The sensor's average channel disagreement |A−B| over its whole record, in µg/m³. A healthy new sensor in CONUS averages about 1.5."
+degraded_sensors_by_cell.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
+degraded_sensors_by_cell.csv,lon_cell,"West edge of the 1-degree cell (longitude, degrees)."
+degraded_sensors_by_cell.csv,lat_cell,"South edge of the 1-degree cell (latitude, degrees)."
+degraded_sensors_by_cell.csv,sensors,All sensors in the cell.
+degraded_sensors_by_cell.csv,degraded_sensors,Permanently degraded sensors in the cell.
+degraded_sensors_by_cell.csv,degraded_pct,"Permanently degraded sensors as a share of all sensors in the cell, in percent."
 spatial_morans_I.csv,measure,The yearly change being compared between neighbours.
 spatial_morans_I.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 spatial_morans_I.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
