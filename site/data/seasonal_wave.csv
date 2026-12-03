@@ -9,11 +9,11 @@ Africa,pct,Relative channel divergence,0.039521,0.04139,0.0077358,80.426
 CONUS,pct,Relative channel divergence,0.015737,0.0062058,0.0021308,86.46
 India,pct,Relative channel divergence,0.037205,0.033695,0.010681,71.29
 South America,pct,Relative channel divergence,0.045983,0.036873,0.005921,87.124
-All regions,flag,Flagged hours (fraction),0.00073799,0.00021484,8.0198e-05,89.133
-Africa,flag,Flagged hours (fraction),0.013133,0.012813,0.0021857,83.357
-CONUS,flag,Flagged hours (fraction),0.00087689,0.00036498,0.00010127,88.452
-India,flag,Flagged hours (fraction),0.024812,0.028351,0.0059499,76.021
-South America,flag,Flagged hours (fraction),0.016941,0.018241,0.0015186,91.036
+All regions,flag,Flagged hours (fraction),0.00092951,0.0020185,0.00054192,41.698
+Africa,flag,Flagged hours (fraction),0.016597,0.017471,0.0045477,72.599
+CONUS,flag,Flagged hours (fraction),0.00099038,0.0020661,0.00056655,42.795
+India,flag,Flagged hours (fraction),0.014346,0.014514,0.0067469,52.969
+South America,flag,Flagged hours (fraction),0.0074067,0.0069366,0.0031296,57.747
 All regions,pm_geos,PurpleAir − GEOS-CF PM2.5 (µg/m³),0.82002,0.25973,0.0073609,99.102
 Africa,pm_geos,PurpleAir − GEOS-CF PM2.5 (µg/m³),4.5354,4.6343,0.37634,91.702
 CONUS,pm_geos,PurpleAir − GEOS-CF PM2.5 (µg/m³),0.8573,0.24625,0.0087081,98.984
