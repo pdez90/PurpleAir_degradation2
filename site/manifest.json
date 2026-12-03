@@ -1538,7 +1538,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "4834633077e4ac857dc245b0c9360a97"
+      "checksum": "ee73469fed43271e0f159414ef883d4d"
     },
     "build_site_data.py": {
       "checksum": "8c12613ec7753d214982a71dd08c6d88"
@@ -1547,10 +1547,10 @@
       "checksum": "455521a2d5209e49255760c2300c731e"
     },
     "data/age_curves.csv": {
-      "checksum": "c0b5a3ed43c3bc7b9524e7048c0d175d"
+      "checksum": "1f582d43fff3289b7de3b8b125234ea4"
     },
     "data/age_trends.csv": {
-      "checksum": "6610139228df7d8c08ccadbfb915be5c"
+      "checksum": "1e482ea5d0cf9186b4c678f89a36633e"
     },
     "data/calibration_bias_by_age.csv": {
       "checksum": "a82ba22b92c26b8b7ca157824e668b4e"
@@ -1574,19 +1574,19 @@
       "checksum": "0458635971c1b2a67ed19a53f304e7a9"
     },
     "data/dropout_hazard_ratios.csv": {
-      "checksum": "862488edd78490cea9397b4d5ecdf4ac"
+      "checksum": "ffe69eb898a0a77b89d4c327eda3def8"
     },
     "data/exposure_bands.csv": {
-      "checksum": "9cdf6c0d33bf54ae3efb37aa40d13323"
+      "checksum": "cb0f12521463a8ee29fdfa2932340ccb"
     },
     "data/first_seen_by_month.csv": {
       "checksum": "80c2dbc0828068cd580d5848efa47f00"
     },
     "data/highpm_all_regions_models.csv": {
-      "checksum": "d16b0f40d231adbc741463fc20d903ab"
+      "checksum": "435850154e087d5cee267ee4e2044eb4"
     },
     "data/highpm_joint_models.csv": {
-      "checksum": "7a6b4188d75ce920bd4896f6d22f4823"
+      "checksum": "a5991ce3ceed1fe1994341eb36f763b3"
     },
     "data/map_cells_1deg.csv": {
       "checksum": "46042b87120118abf744c20606fcb409"
@@ -1604,22 +1604,22 @@
       "checksum": "9da26605df0704c58eef3d909b6e06b6"
     },
     "data/seasonal_wave.csv": {
-      "checksum": "38822bbafb9cea78a86d0c38b1aec3c0"
+      "checksum": "d601e1ebf8130c2f9a017ba01a5aadbe"
     },
     "data/sensors_by_region.csv": {
       "checksum": "c0618bea00bb192717b2f8e5d7c8b9d8"
     },
     "data/spatial_cells_1deg.csv": {
-      "checksum": "46ea8a7923ba150d19060ece4f199a3d"
+      "checksum": "7521777fc047eae103641aabd6d12a54"
     },
     "data/spatial_correlogram.csv": {
-      "checksum": "db7826f7490926572304c3c2a6e00248"
+      "checksum": "c3cace8a1b416dda6bf4946a1908f1a1"
     },
     "data/spatial_degraded_clustering.csv": {
       "checksum": "efe2dfa8e78b56e3b9d7a9cbe05058ef"
     },
     "data/spatial_morans_I.csv": {
-      "checksum": "640a45b342f41cc9a56690db06076747"
+      "checksum": "02866c2841dd158b060c7b50e8fffaf6"
     },
     "data/survival_curves.csv": {
       "checksum": "8187fa0e56e92c77bd9dc210dcd7e5e6"
@@ -1631,13 +1631,13 @@
       "checksum": "c713eb9286e7ad992f0e9302128b1fca"
     },
     "data/time_to_flagged_rate.csv": {
-      "checksum": "5dc934ad9cc84976fa8a2a4f7974451a"
+      "checksum": "0ea333a89910043ef77cde96328754bb"
     },
     "data/VERSION.txt": {
       "checksum": "3e21e2d7474c44ba7de420ba175c4035"
     },
     "data/wildfire_season.csv": {
-      "checksum": "c4dd61b570775baeaa03944515b4294c"
+      "checksum": "c4bf4f589a19e9e446c80ebed962b8a3"
     },
     "README.md": {
       "checksum": "ddd29e035208b4533e0f02225dfe349d"

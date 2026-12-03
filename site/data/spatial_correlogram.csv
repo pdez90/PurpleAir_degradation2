@@ -59,36 +59,36 @@ Relative divergence slope,South America,5-20,0.0273,2678
 Relative divergence slope,South America,20-50,-0.0318,2006
 Relative divergence slope,South America,50-200,0.0368,5714
 Relative divergence slope,South America,200-1000,-0.0008,42264
-Flagged-hours slope,All regions,0-1,0.0207,12178
-Flagged-hours slope,All regions,1-5,0.0225,143741
-Flagged-hours slope,All regions,5-20,0.0185,866980
-Flagged-hours slope,All regions,20-50,0.0168,2000809
-Flagged-hours slope,All regions,50-200,0.0083,2001582
-Flagged-hours slope,All regions,200-1000,0.003,2011857
-Flagged-hours slope,CONUS,0-1,0.0353,11965
-Flagged-hours slope,CONUS,1-5,0.0214,151211
-Flagged-hours slope,CONUS,5-20,0.0123,956360
-Flagged-hours slope,CONUS,20-50,0.0078,2000462
-Flagged-hours slope,CONUS,50-200,0.0063,2004759
-Flagged-hours slope,CONUS,200-1000,-0.0036,2007267
-Flagged-hours slope,India,0-1,-0.0355,2340
-Flagged-hours slope,India,1-5,-0.024,1162
-Flagged-hours slope,India,5-20,0.0036,4696
-Flagged-hours slope,India,20-50,-0.0038,2246
-Flagged-hours slope,India,50-200,0.0111,922
-Flagged-hours slope,India,200-1000,0.0077,6122
+Flagged-hours slope,All regions,0-1,0.028,12178
+Flagged-hours slope,All regions,1-5,0.0123,143741
+Flagged-hours slope,All regions,5-20,0.0092,866980
+Flagged-hours slope,All regions,20-50,0.0046,2000809
+Flagged-hours slope,All regions,50-200,0.0009,2001582
+Flagged-hours slope,All regions,200-1000,0.0023,2011857
+Flagged-hours slope,CONUS,0-1,0.0257,11965
+Flagged-hours slope,CONUS,1-5,0.0069,151211
+Flagged-hours slope,CONUS,5-20,0.0026,956360
+Flagged-hours slope,CONUS,20-50,0.0019,2000462
+Flagged-hours slope,CONUS,50-200,0.0015,2004759
+Flagged-hours slope,CONUS,200-1000,0.0006,2007267
+Flagged-hours slope,India,0-1,0.08,2340
+Flagged-hours slope,India,1-5,-0.0248,1162
+Flagged-hours slope,India,5-20,-0.0382,4696
+Flagged-hours slope,India,20-50,0.0353,2246
+Flagged-hours slope,India,50-200,-0.1569,922
+Flagged-hours slope,India,200-1000,-0.0055,6122
 Flagged-hours slope,Africa,0-1,,74
-Flagged-hours slope,Africa,1-5,0.047,390
-Flagged-hours slope,Africa,5-20,-0.0492,686
-Flagged-hours slope,Africa,20-50,-0.0392,408
-Flagged-hours slope,Africa,50-200,0.0073,1206
-Flagged-hours slope,Africa,200-1000,-0.017,5596
+Flagged-hours slope,Africa,1-5,0.2193,390
+Flagged-hours slope,Africa,5-20,0.0688,686
+Flagged-hours slope,Africa,20-50,0.1259,408
+Flagged-hours slope,Africa,50-200,-0.0785,1206
+Flagged-hours slope,Africa,200-1000,-0.037,5596
 Flagged-hours slope,South America,0-1,,192
-Flagged-hours slope,South America,1-5,-0.0322,1046
-Flagged-hours slope,South America,5-20,0.0317,2678
-Flagged-hours slope,South America,20-50,0.0016,2006
-Flagged-hours slope,South America,50-200,0.034,5714
-Flagged-hours slope,South America,200-1000,-0.0032,42264
+Flagged-hours slope,South America,1-5,-0.011,1046
+Flagged-hours slope,South America,5-20,0.0204,2678
+Flagged-hours slope,South America,20-50,-0.0081,2006
+Flagged-hours slope,South America,50-200,0.0072,5714
+Flagged-hours slope,South America,200-1000,0.0017,42264
 |PurpleAir − GEOS-CF| slope,All regions,0-1,0.1669,12093
 |PurpleAir − GEOS-CF| slope,All regions,1-5,0.0642,149357
 |PurpleAir − GEOS-CF| slope,All regions,5-20,0.0548,904998
