@@ -116,10 +116,11 @@ thr_retro <- dt[is.finite(pctdiff_cf1),
                 .(thr_retro = quantile(pctdiff_cf1, FLAG_PCTL, na.rm = TRUE, type = 7)),
                 by = station]
 
-# FIXED global constant — report this number in the paper
-THR_FIXED <- dt[is.finite(pctdiff_cf1),
-                quantile(pctdiff_cf1, FLAG_PCTL, na.rm = TRUE, type = 7)]
-say(sprintf("Network-wide fixed threshold (85th pct of pctdiff): %.4f", THR_FIXED))
+# FIXED global threshold: 0.7, the U.S. EPA hourly screen used as the main flag in the paper.
+# The network-wide 85th percentile is printed for reference (0.712 in the analysed data).
+THR_NET85 <- dt[is.finite(pctdiff_cf1), quantile(pctdiff_cf1, FLAG_PCTL, na.rm = TRUE, type = 7)]
+say(sprintf("Network-wide 85th percentile of pctdiff: %.4f (fixed rule uses 0.7)", THR_NET85))
+THR_FIXED <- 0.7
 
 # EARLY sensor-specific baseline (first 90 operational days)
 thr_early <- dt[is.finite(pctdiff_cf1) & op_hours <= EARLY_WINDOW_HOURS,
@@ -165,7 +166,7 @@ sr <- dt[, .(
 
 agreement <- data.table(
   variant = c("Fixed global threshold", "Early-life baseline threshold"),
-  threshold = c(sprintf("pctdiff > %.3f (network 85th pct)", THR_FIXED),
+  threshold = c(sprintf("pctdiff > %.2f (EPA hourly screen)", THR_FIXED),
                 "pctdiff > sensor 85th pct of first 90 days"),
   pct_agreement = c(agr_fixed$agree, agr_early$agree),
   cohens_kappa = c(agr_fixed$kappa, agr_early$kappa),
