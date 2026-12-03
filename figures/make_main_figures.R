@@ -201,9 +201,17 @@ p4a <- ggplot(km, aes(years, survival, colour = group)) + geom_hline(yintercept 
        x = "Sensor age (years)", y = "Still reporting") + theme_pa()
 ef <- rd("effective_lifetime_by_region.csv")[threshold == 0.05]
 ef[, `:=`(y = median_effective_hours / 8766, lo = median_effective_lcl_hours / 8766, hi = median_effective_ucl_hours / 8766, group = factor(group_value, rev(c("CONUS", "SouthAmerica", "Africa", "India"))))]
-p4b <- ggplot(ef, aes(y, group, colour = group)) + geom_pointrange(aes(xmin = lo, xmax = hi), size = 0.4, linewidth = 0.7) +
-  geom_text(aes(label = sprintf("%.1f y", y)), vjust = -1.1, size = 2.4, colour = INK) +
-  scale_colour_manual(values = REG_COL) + scale_y_discrete(labels = REG_LAB) + scale_x_continuous(limits = c(0, 7), breaks = 0:7) +
+XMAX4B <- 8
+ef[, hi_open := is.finite(y) & !is.finite(hi)]   # upper confidence limit not reached within the study
+ef[, hi_plot := fifelse(hi_open, XMAX4B, hi)]
+p4b <- ggplot(ef, aes(y, group, colour = group)) +
+  geom_segment(data = ef[is.finite(y) & is.finite(lo)], aes(x = lo, xend = hi_plot, yend = group), linewidth = 0.7) +
+  geom_segment(data = ef[hi_open == TRUE], aes(x = XMAX4B - 0.01, xend = XMAX4B, yend = group), linewidth = 0.7,
+               arrow = arrow(length = unit(0.06, "inches"), type = "closed")) +
+  geom_point(data = ef[is.finite(y)], size = 2) +
+  geom_text(data = ef[is.finite(y)], aes(label = sprintf("%.1f y", y)), vjust = -1.1, size = 2.4, colour = INK) +
+  geom_text(data = ef[!is.finite(y)], aes(x = 0.1, label = "Fewer than half reached 5% during the study"), hjust = 0, size = 2.4, colour = INK) +
+  scale_colour_manual(values = REG_COL) + scale_y_discrete(labels = REG_LAB) + scale_x_continuous(limits = c(0, XMAX4B), breaks = 0:XMAX4B) +
   labs(title = "Time to a 5% flagged rate", subtitle = "Median and 95% CI", x = "Sensor age (years)", y = NULL) + theme_pa() +
   theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = INK, size = 7))
 hr <- rd("cox_hr_per_iqr.csv")[stratum == "Overall" & metric %in% c("ab_rel", "flagged_ab", "ab_abs", "ab_bias")]
