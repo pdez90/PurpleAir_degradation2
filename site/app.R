@@ -119,8 +119,10 @@ methods_md <- "
 expresses the same gap as a share of the average reading, 2|A−B|/(A+B).
 
 An hour is **flagged** when the two channels differ by more than 5 µg/m³ and the relative divergence is also above
-that sensor's own 85th percentile. The second condition keeps sensors in very polluted places from being flagged
-simply because their readings are high.
+0.7. This is the hourly screen the U.S. EPA applies before correcting PurpleAir data. Requiring both conditions keeps
+sensors from being flagged just because PM2.5 is high, when even healthy channels can differ by more than 5 µg/m³, or
+just because it is low, when a small gap is a large relative difference. The paper's SI (section S12) compares this rule
+with a sensor-specific threshold and with the rules used by other groups.
 
 **Removing the seasonal cycle.** Many CONUS sensors were installed between June and October, so a given age tends to
 fall in the same season for many of them. That creates a yearly wave in the age curves that has nothing to do with
@@ -191,7 +193,7 @@ ui <- page_navbar(
       card_plot("Time until flagged hours become common",
         radioButtons("eff_thr", NULL, c("5% of hours flagged" = 0.05, "10% of hours flagged" = 0.1), inline = TRUE),
         plotOutput("eff", height = "360px"),
-        foot = card_footer(note("The typical sensor age at which a sensor's share of flagged hours first rises above the threshold and stays there, with a 95% confidence interval. A missing point means fewer than half of the sensors ever reached it.")))),
+        foot = card_footer(note("The typical sensor age at which a sensor's share of flagged hours first rises above the threshold and stays there, with a 95% confidence interval. An arrow means the upper limit was not reached during the study, and \"not reached\" means fewer than half of the sensors ever reached the threshold.")))),
     layout_columns(col_widths = c(6, 6),
       tcard("Typical time before a sensor stops reporting",
         radioButtons("km_grouping", NULL, c("Region", "Climate zone", "Region × climate zone"), inline = TRUE),
@@ -390,12 +392,16 @@ server <- function(input, output, session) {
   output$eff <- renderPlot({
     d <- D$eff[abs(D$eff$flagged_rate_threshold - as.numeric(input$eff_thr)) < 1e-9, ]
     d$region <- factor(d$region, rev(REG_ORDER))
+    d$open <- !is.na(d$median_years) & is.na(d$median_upr)   # upper limit not reached during the study
+    d$upr_plot <- ifelse(d$open, 8, d$median_upr)
     ggplot(d, aes(median_years, region, colour = region)) +
-      geom_errorbarh(aes(xmin = median_lwr, xmax = median_upr), height = 0, linewidth = 0.9, na.rm = TRUE) +
+      geom_errorbarh(aes(xmin = median_lwr, xmax = upr_plot), height = 0, linewidth = 0.9, na.rm = TRUE) +
+      geom_segment(data = d[d$open, ], aes(x = 7.99, xend = 8, yend = region), linewidth = 0.9,
+                   arrow = arrow(length = unit(0.1, "inches"), type = "closed")) +
       geom_point(size = 3.4, na.rm = TRUE) +
       geom_text(aes(x = ifelse(is.na(median_years), 0, median_years), label = ifelse(is.na(median_years), "not reached", paste0(fmt(median_years, 1), " years"))),
                 vjust = -1.1, hjust = ifelse(is.na(d$median_years), 0, 0.5), size = 4.4, colour = INK) +
-      scale_colour_manual(values = REG, guide = "none") + scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.1))) +
+      scale_colour_manual(values = REG, guide = "none") + scale_x_continuous(limits = c(0, 8.2), breaks = 0:8, expand = expansion(mult = c(0, 0))) +
       scale_y_discrete(expand = expansion(add = c(0.6, 0.9))) + labs(x = "Sensor age (years)", y = NULL) + theme_pa()
   }, res = 96)
   output$km_table <- renderDT({

@@ -50,14 +50,14 @@ survival_medians.csv,sensors,The number of sensors behind the result. Results ba
 survival_medians.csv,went_offline,Sensors that stopped reporting during the study period.
 survival_medians.csv,median_years,The age in years by which half had stopped. It is blank if more than half were still reporting at the end.
 survival_medians.csv,median_lwr,The lower end of the 95% confidence interval.
-survival_medians.csv,median_upr,The upper end of the 95% confidence interval.
+survival_medians.csv,median_upr,The upper end of the 95% confidence interval. It is blank if that age was not reached during the study.
 time_to_flagged_rate.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 time_to_flagged_rate.csv,flagged_rate_threshold,"The threshold, as a share of hours. For example, 0.05 means 5% of hours flagged."
 time_to_flagged_rate.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
 time_to_flagged_rate.csv,reached_threshold,The number of sensors that reached the threshold.
 time_to_flagged_rate.csv,median_years,The age in years by which half of the sensors had reached it. It is blank if fewer than half ever did.
 time_to_flagged_rate.csv,median_lwr,The lower end of the 95% confidence interval.
-time_to_flagged_rate.csv,median_upr,The upper end of the 95% confidence interval.
+time_to_flagged_rate.csv,median_upr,The upper end of the 95% confidence interval. It is blank if that age was not reached during the study.
 recovery.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 recovery.csv,persistently_degraded,Sensors with a lasting period of channel disagreement.
 recovery.csv,recovered,How many of those sensors later recovered.

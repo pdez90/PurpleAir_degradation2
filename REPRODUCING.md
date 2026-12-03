@@ -28,7 +28,7 @@ The numbering is a real dependency chain, not a suggestion:
 | Analyses | `01`, `03`–`09` | Otherwise independent; each loads its own inputs |
 | Robustness | `sensitivity/S01`–`S07` | Require `outdoor_final.RData` to exist |
 
-**Checkpoint.** `outdoor_final.RData` must contain **452,143,148 rows** from **36,328 sensors** (CONUS 439,768,685; Africa 3,134,219; India 2,798,734; South America 6,441,510). `00_build_analysis_dataset.R` verifies these counts and stops if they do not match.
+**Checkpoint.** `outdoor_final.RData` must contain **452,143,148 rows** from **36,328 sensors** (CONUS 439,768,685; Africa 3,134,219; India 2,798,734; South America 6,441,510). `00_build_analysis_dataset.R` verifies these counts and stops if they do not match. `00b_restrict_to_regions.R` then keeps the 34,781 sensors that stayed inside one region (439,175,505 rows), which is the sample analysed in the paper.
 
 The `sensitivity/` scripts deliberately do **not** rebuild the dataset — they stop and point at `00_build_analysis_dataset.R` — so there is no way to end up analysing a file that differs from the published one.
 
@@ -36,34 +36,14 @@ The `sensitivity/` scripts deliberately do **not** rebuild the dataset — they 
 
 ## 3. Manuscript ↔ code map
 
-| Paper element | Script |
-|---|---|
-| Analytic sample (452,143,148 rows / 36,328 sensors) | `00_build_analysis_dataset.R` |
-| Tables S1–S2, Figures S1, S4–S25 | `01_descriptive_statistics.R` |
-| Figures S2–S3 (climate zones) | `02_climate_zone_assignment.R` |
-| **Figure 2; Tables S3–S6** | `03_primary_age_degradation_models.R` |
-| **Figure 3; Tables S7–S9; Figures S36–S38** | `04_model_reference_divergence.R` |
-| **Figure 4; Tables S10–S18** (S18 = effective lifetime) | `05_survivorship_attrition.R` |
-| **Figure 5; Tables S19–S24; Figures S44–S49** | `06_high_pm_exposure.R` |
-| Section S4 (spatial dependence) | `07_spatial_analysis.R` |
-| Section S5 (persistent/permanent; 1,146 / 206) | `08_persistent_degradation.R` |
-| Section S3, Table S3.1 | `09_pa_epa_validation.R` |
-| Table S3.2 (calibration CV) | `sensitivity/S07_calibration_cv.R` |
-| Section S6, Table S6.1 (prospective flagging) | `sensitivity/S03_prospective_flagging.R` |
-| Section S7, Table S7.1 (age vs calendar/cohort) | `sensitivity/S01_age_period_cohort.R` |
-| Section S8 (channel asymmetry) | `sensitivity/S02_ab_asymmetry.R` |
-| Section S9, Table S9.1 (wildfire season) | `sensitivity/S04_wildfire_season.R` |
-| Table S9.2 (exposure-window sensitivity) | `sensitivity/S06_exposure_windows.R` |
-| Trajectory-tail sensitivity | `sensitivity/S05_trajectory_support.R` |
-
-Two parameter choices differ from the primary analysis by design and are documented in the SI: `08_persistent_degradation.R` uses the sensor-specific **90th**-percentile relative-divergence flag (SI S5.1), and the early-life variant in `sensitivity/S03` leaves the 90-day estimation window unflagged so that flagging is strictly prospective (SI S6.1).
+See the tables in README.md, which map every script to the figures, tables and SI sections it produces.
 
 ## 4. What has been verified
 
-- **Code provenance.** Every analysis chunk of the original working notebook was extracted byte-for-byte into these scripts: 37 of 37 chunks, zero mismatches. See [PROVENANCE.md](PROVENANCE.md).
+- **Code provenance.** The analysis code was first extracted from the original working notebook (see [PROVENANCE.md](PROVENANCE.md)). Later changes are in the git history.
 - **Syntax.** All scripts parse cleanly under R.
-- **Dataset.** An independent rerun of `03_primary_age_degradation_models.R` reproduced 452,143,148 rows, 36,328 sensors and 22,581,395 global station-bins — the last matching the stored output exactly.
-- **Reported numbers.** 34 of 34 checks pass (see below), covering the global, regional and climate-zone age models and all seven robustness analyses.
+- **Reported numbers.** `verify_paper_numbers.R` checks 52 values quoted in the paper and SI against the analysis outputs, and all pass.
+- **Website.** `run_figures_and_checks.sh` checks that the website publishes only aggregated results with at least 10 sensors per group, and that every tab draws.
 
 ## 5. Verifying
 
@@ -73,7 +53,7 @@ Two parameter choices differ from the primary analysis by design and are documen
 Rscript verify_paper_numbers.R
 ```
 
-Each check prints PASS, FAIL, or SKIP (SKIP = that script's outputs are not present). Edit `ROOT` at the top if your data directory differs.
+Each check prints PASS, FAIL, or SKIP (SKIP = that script's outputs are not present). Set `PA_ROOT` if your data directory differs.
 
 ## 6. Known limits
 
