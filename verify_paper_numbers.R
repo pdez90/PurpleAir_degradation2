@@ -11,6 +11,7 @@ suppressPackageStartupMessages(library(data.table))
 ROOT <- Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")   # data folder
 
 # [Dec 2026] Two baselines. "current" (default): the rerun on the region-restricted
+# dataset with flagged hours defined by the EPA hourly QA rule (|A-B| > 5 and rel > 0.7; rerun 2 Dec 2026),
 # dataset of 1 Dec 2026 (34,781 sensors in CONUS, India, Africa and South America;
 # see RERUN_NOTES.md). "submitted": the values printed in the manuscript submitted to
 # ES&T (36,328 sensors, before the region restriction and the new EPA download).
@@ -19,7 +20,7 @@ ROOT <- Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")   # dat
 BASE <- Sys.getenv("VERIFY_AGAINST", "current")
 stopifnot(BASE %in% c("current", "submitted"))
 B <- function(submitted, current) if (BASE == "submitted") submitted else current
-cat("Baseline:", if (BASE == "current") "current results (region-restricted rerun, 1 Dec 2026)" else "submitted manuscript", "\n")
+cat("Baseline:", if (BASE == "current") "current results (region-restricted rerun with the EPA hourly flag rule, 2 Dec 2026)" else "submitted manuscript", "\n")
 
 pass <- 0L; fail <- 0L; skip <- 0L
 chk <- function(label, actual, expected, tol = 0.005) {
@@ -71,7 +72,7 @@ chk("S9 burden x fire-share interaction",
 x <- rd("exposure_window_sensitivity","exposure_window_sensitivity.csv")
 if (!is.null(x)) {
   chk("S9.2 7d reported/drop |A-B|",
-      x[past_window_days==7 & grepl("Reported", windows) & grepl("drop", exclusion) & outcome=="Future |A-B|", est], B(2.453, 2.6581), 0.02)
+      x[past_window_days==7 & grepl("Reported", windows) & grepl("drop", exclusion) & outcome=="Future |A-B|", est], B(2.453, 1.0591), 0.02)
   chk("S9.2 7d reported/keep |A-B|",
       x[past_window_days==7 & grepl("Reported", windows) & grepl("keep", exclusion) & outcome=="Future |A-B|", est], B(3.448, 3.7883), 0.02)
 }
@@ -94,7 +95,7 @@ if (!is.null(g)) {
   chk("Global signed bias",       gv("Signed"), B(0.0048, 0.0092), 0.01)
   chk("Global signed-bias p",           gv("Signed","p_value"), B(0.845, 0.7109), 0.02)
   chk("Global relative divergence",   gv("Relative"), B(0.0542, 0.0537), 0.002)
-  chk("Global flagged OR",              gv("Flagged"), B(1.3268, 1.3312), 0.01)
+  chk("Global flagged OR",              gv("Flagged"), B(1.3268, 1.3139), 0.01)
   chk("Channel A decline",            gv("Channel A"), B(-0.9465, -0.8941), 0.01)
   chk("Channel B decline",            gv("Channel B"), B(-0.9513, -0.9033), 0.01)
   chk("Analytic sensors",             gv("Absolute","n_sensors"), B(36328, 34781), 0)
@@ -102,18 +103,18 @@ if (!is.null(g)) {
 r <- rd("cf1_degradation_split_inputs","degradation_time_associations_by_region_cluster_robust.csv")
 if (!is.null(r)) {
   rv <- function(reg, oc, col="estimate") r[grepl(reg, group) & grepl(oc, outcome)][1][[col]]
-  chk("Africa flagged OR",  rv("Africa","Flagged"), B(1.5508, 1.6175), 0.01)
-  chk("CONUS flagged OR",   rv("CONUS","Flagged"), B(1.3478, 1.3501), 0.01)
-  chk("India flagged OR",   rv("India","Flagged"), B(1.2388, 1.2905), 0.01)
-  chk("S.America flagged OR", rv("SouthAmerica","Flagged"), B(1.3723, 1.3712), 0.01)
+  chk("Africa flagged OR",  rv("Africa","Flagged"), B(1.5508, 1.4290), 0.01)
+  chk("CONUS flagged OR",   rv("CONUS","Flagged"), B(1.3478, 1.3159), 0.01)
+  chk("India flagged OR",   rv("India","Flagged"), B(1.2388, 1.3399), 0.01)
+  chk("S.America flagged OR", rv("SouthAmerica","Flagged"), B(1.3723, 1.4738), 0.01)
   chk("Africa |A-B|",      rv("Africa","Absolute"), B(1.6754, 1.7545), 0.02)
   chk("CONUS |A-B|",       rv("CONUS","Absolute"), B(0.5154, 0.5121), 0.02)
 }
 cz <- rd("cf1_degradation_split_inputs","degradation_time_associations_by_climate_zone_cluster_robust.csv")
 if (!is.null(cz)) {
   zv <- function(z, oc, col="estimate") cz[grepl(paste0("Climate: ", z, " "), group) & grepl(oc, outcome)][1][[col]]
-  chk("Dfb flagged OR",  zv("Dfb","Flagged"), B(1.252, 1.2588), 0.01)
-  chk("Dfc flagged OR", zv("Dfc","Flagged"), B(0.981, 0.9748), 0.01)
+  chk("Dfb flagged OR",  zv("Dfb","Flagged"), B(1.252, 1.3059), 0.01)
+  chk("Dfc flagged OR", zv("Dfc","Flagged"), B(0.981, 1.2093), 0.01)
   chk("Cwb |A-B|",      zv("Cwb","Absolute"), B(1.929, 1.9058), 0.02)
   chk("Am |A-B|",       zv("Am","Absolute"), B(1.157, 1.1595), 0.02)
 }
@@ -143,9 +144,9 @@ if (!is.null(x)) {
 }
 x <- rd("exposure_window_sensitivity","exposure_bands_next7day.csv")
 if (!is.null(x)) {
-  chk("Next-7-day |A-B|, no prior exposure (S12)", x[group=="All regions" & band=="None", mean_abs], B(NA, 1.6886), 0.01)
-  chk("Next-7-day |A-B|, >1,000 ug/m3-days (S12)", x[group=="All regions" & band=="More than 1,000", mean_abs], B(NA, 31.126), 0.1)
-  chk("Same, within-sensor difference (S12)",      x[group=="All regions" & band=="More than 1,000", diff_abs], B(NA, 29.43), 0.1)
+  chk("Next-7-day |A-B|, no prior exposure (S12)", x[group=="All regions" & band=="None", mean_abs], B(NA, 1.6221), 0.01)
+  chk("Next-7-day |A-B|, >1,000 ug/m3-days (S12)", x[group=="All regions" & band=="More than 1,000", mean_abs], B(NA, 20.875), 0.1)
+  chk("Same, within-sensor difference (S12)",      x[group=="All regions" & band=="More than 1,000", diff_abs], B(NA, 18.709), 0.1)
 }
 
 cat("\n=== HIGH-PM TABLE ROW COUNTS (S19-S23) ===\n")
