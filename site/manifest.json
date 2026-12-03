@@ -1538,10 +1538,10 @@
   },
   "files": {
     "app.R": {
-      "checksum": "ee73469fed43271e0f159414ef883d4d"
+      "checksum": "7fe20a1bdba2e2c2d1bd954cdfe36ddc"
     },
     "build_site_data.py": {
-      "checksum": "8c12613ec7753d214982a71dd08c6d88"
+      "checksum": "6bb04de74e1ff9debc8f2114da7d93c6"
     },
     "check_site_data.py": {
       "checksum": "455521a2d5209e49255760c2300c731e"
@@ -1568,7 +1568,7 @@
       "checksum": "1cc979c864c3c60567dbd4a1f074bf42"
     },
     "data/data_dictionary.csv": {
-      "checksum": "b27b8b8532d55a652fd4c6774031e483"
+      "checksum": "7c8ad388a1f9b23a5e65b489360b6f06"
     },
     "data/degraded_sensors_by_cell.csv": {
       "checksum": "0458635971c1b2a67ed19a53f304e7a9"
