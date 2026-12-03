@@ -10,8 +10,9 @@
 # Rules (absd = |A-B| in ug/m3, rel = 2|A-B|/(A+B)):
 #   epa_hourly      absd > 5 AND rel > 0.7   (main rule; EPA hourly QA, Barkjohn et al. 2022)
 #   sensor85_full   absd > 5 AND rel > the sensor's 85th percentile over its whole record (earlier rule)
-#   sensor85_early  absd > 5 AND rel > the sensor's 85th percentile in its first 90 days
-#                   (sensors with < 240 hours in their first 90 days are left out of this rule)
+#   sensor85_early  absd > 5 AND rel > the sensor's 85th percentile in its first 90 days, applied only to
+#                   hours after those 90 days, as in S03 (the threshold is never applied to the hours it was
+#                   estimated from); sensors with < 240 hours in their first 90 days are left out of this rule
 #   nilson          absd > 5 AND rel > 0.5   (Nilson et al. 2022)
 #   wallace         rel > 0.4 only           (Wallace et al. 2022)
 #   bay_area_or     absd > 5 OR rel > 0.7
@@ -56,7 +57,7 @@ say("Hours: ", format(nrow(dt), big.mark = ","), " | sensors: ", uniqueN(dt$stat
 
 say("Per-sensor thresholds")
 thr <- dt[is.finite(rel), .(thr_full = quantile(rel, 0.85, names = FALSE)), by = station]
-thr_e <- dt[is.finite(rel) & op_hours < EARLY_DAYS * 24,
+thr_e <- dt[is.finite(rel) & op_hours <= EARLY_DAYS * 24,
             .(n_early = .N, thr_early = quantile(rel, 0.85, names = FALSE)), by = station][n_early >= EARLY_MIN_HOURS]
 dt[thr, thr_full := i.thr_full, on = "station"]
 dt[thr_e, thr_early := i.thr_early, on = "station"]
@@ -77,7 +78,8 @@ nz <- function(v) sum(v, na.rm = TRUE)
 sb <- dt[, .(n_obs = .N,
              epa_hourly     = nz(absd > 5 & rel > 0.7),
              sensor85_full  = nz(absd > 5 & rel > thr_full),
-             sensor85_early = nz(absd > 5 & rel > thr_early),
+             n_obs_after_early = sum(op_hours > EARLY_DAYS * 24),
+             sensor85_early = nz(op_hours > EARLY_DAYS * 24 & absd > 5 & rel > thr_early),
              nilson         = nz(absd > 5 & rel > 0.5),
              wallace        = nz(rel > 0.4),
              bay_area_or    = nz(absd > 5 | (!is.na(rel) & rel > 0.7)),
@@ -107,7 +109,7 @@ res <- list()
 groups <- c("Global", sort(unique(sb$region)))
 for (r in names(RULES)) for (g in groups) {
   keep <- (g == "Global" | sb$region == g) & (r != "sensor85_early" | sb$station %in% has_early)
-  o <- fit_or(sb[keep, .(station, op_years, n_obs, k = get(r))])
+  o <- fit_or(sb[keep, .(station, op_years, n_obs = if (r == "sensor85_early") n_obs_after_early else n_obs, k = get(r))])
   if (!is.null(o)) res[[length(res) + 1]] <- cbind(data.table(rule = r, definition = RULES[[r]], group = g), o)
   say("  ", r, " / ", g)
 }
@@ -116,9 +118,11 @@ fwrite(res, file.path(outdir, "flag_rule_age_trends.csv"))
 
 say("Share flagged by year of age")
 sb[, age_year := pmin(floor(op_years), 5)]
-long <- melt(sb, id.vars = c("station", "region", "age_year", "n_obs"), measure.vars = names(RULES),
+long <- melt(sb, id.vars = c("station", "region", "age_year", "n_obs", "n_obs_after_early"), measure.vars = names(RULES),
              variable.name = "rule", value.name = "k")
 long <- long[!(rule == "sensor85_early" & !(station %in% has_early))]
+long[rule == "sensor85_early", n_obs := n_obs_after_early]
+long <- long[n_obs > 0]
 share <- long[, .(n_sensors = uniqueN(station), pct_hours_flagged = 100 * sum(k) / sum(n_obs)), by = .(rule, age_year)]
 share[, age_label := fifelse(age_year >= 5, "5+", paste0(age_year, "-", age_year + 1))]
 setorder(share, rule, age_year)
