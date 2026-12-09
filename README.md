@@ -26,34 +26,34 @@ bash run_figures_and_checks.sh       # figures, number checks, website data and 
 | `00b_restrict_to_regions.R` | Keeps sensors that stayed inside one region (34,781 sensors) → SI S1 |
 | `01_descriptive_statistics.R` | Sensor counts, installation dates and maps → Figure 1 |
 | `02_climate_zone_assignment.R` | Time-varying Köppen–Geiger zones |
-| `03_primary_age_degradation_models.R` | Age trends globally, by region and by climate zone → Figure 2, Table 1, SI S4 |
-| `04_model_reference_divergence.R` | Age trends against GEOS-CF and ERA5-Land → SI S9 |
-| `05_survivorship_attrition.R` | Kaplan–Meier, effective lifetime and landmark Cox models → Figure 4, SI S6 |
-| `06_high_pm_exposure.R` (`06a`–`06c`) | Prior high-PM exposure and next-week degradation → Figure 5, SI S7 |
-| `07_spatial_analysis.R` | Spatial dependence of aging → SI S10 |
-| `08_persistent_degradation.R` | Persistent and permanent degradation, list of permanently degraded sensors → SI S8 |
-| `09_pa_epa_validation.R` | Join to EPA monitors within 100 m and calibration by age → Figure 3, SI S5 |
+| `03_primary_age_degradation_models.R` | Age trends globally, by region and by climate zone → Figure 2, Table 1, SI S6 |
+| `04_model_reference_divergence.R` | Age trends against GEOS-CF and ERA5-Land → SI S4 |
+| `05_survivorship_attrition.R` | Kaplan–Meier, effective lifetime and landmark Cox models → Figure 4, SI S8 |
+| `06_high_pm_exposure.R` (`06a`–`06c`) | Prior high-PM exposure and next-week degradation → Figure 5, SI S9 |
+| `07_spatial_analysis.R` | Spatial dependence of aging → SI S11 |
+| `08_persistent_degradation.R` | Persistent and permanent degradation, list of permanently degraded sensors → SI S10 |
+| `09_pa_epa_validation.R` | Join to EPA monitors within 100 m and calibration by age → Figure 3, SI S7 |
 
 ## `sensitivity/`
 
 | Script | Produces |
 |---|---|
-| `S01_age_period_cohort.R` | Age separated from calendar time and installation cohort → SI Table S4.1 |
-| `S02_ab_asymmetry.R` | Whether one channel ages faster than the other → SI S4 |
-| `S03_prospective_flagging.R` | Fixed and first-90-days flag rules against the sensor-specific rule → SI Tables S12.1–S12.2 |
-| `S04_wildfire_season.R` | High-PM models by fire season, western and eastern CONUS → SI Table S7.4 |
+| `S01_age_period_cohort.R` | Age separated from calendar time and installation cohort → SI Table S6.1 |
+| `S02_ab_asymmetry.R` | Whether one channel ages faster than the other → SI S6 |
+| `S03_prospective_flagging.R` | Fixed and first-90-days flag rules against the sensor-specific rule → SI Tables S3.1–S3.2 |
+| `S04_wildfire_season.R` | High-PM models by fire season, western and eastern CONUS → SI Table S9.4 |
 | `S05_trajectory_support.R` | Sensitivity of age curves to sparse oldest ages |
-| `S06_exposure_windows.R` | How sensor-days are defined in the high-PM models → SI Table S7.3 |
-| `S07_calibration_cv.R` | Cross-validated calibration models → SI Table S5.2 |
-| `S08_calibration_age_anova.R` | Whether the calibration needs sensor age → SI S5 |
-| `S09_seasonality_vs_aging.R` | Seasonal wave in the age curves → SI S3 |
-| `S10_season_adjusted_trends.R` | Age trends with calendar-month effects, fixed panel → Table 1, SI S3–S4 |
-| `S11_calibration_age_stress_tests.R` | Stress tests of the calibration bias beyond five years → SI S5 |
-| `S12_exposure_bands.R` | Next-week |A−B| by bands of prior exposure → SI Table S7.2 |
-| `S13_spatial_autocorrelation.py` | Moran's I, correlogram, clustering of degraded sensors → SI S10 |
-| `S14_flag_rules_vs_monitors.R` | Accuracy of flagged and unflagged hours against EPA monitors → SI Tables S12.3–S12.4 |
-| `S15_flag_threshold_sweep.R` | Threshold search across flag rule families → SI Table S12.5, Figure S12.1 |
-| `S16_flag_definition_age_trends.R` | Age trend in flagged hours under nine flag rules → SI Table S12.6 |
+| `S06_exposure_windows.R` | How sensor-days are defined in the high-PM models → SI Table S9.3 |
+| `S07_calibration_cv.R` | Cross-validated calibration models → SI Table S7.2 |
+| `S08_calibration_age_anova.R` | Whether the calibration needs sensor age → SI S7 |
+| `S09_seasonality_vs_aging.R` | Seasonal wave in the age curves → SI S5 |
+| `S10_season_adjusted_trends.R` | Age trends with calendar-month effects, fixed panel → Table 1, SI S5–S6 |
+| `S11_calibration_age_stress_tests.R` | Stress tests of the calibration bias beyond five years → SI S7 |
+| `S12_exposure_bands.R` | Next-week |A−B| by bands of prior exposure → SI Table S9.2 |
+| `S13_spatial_autocorrelation.py` | Moran's I, correlogram, clustering of degraded sensors → SI S11 |
+| `S14_flag_rules_vs_monitors.R` | Accuracy of flagged and unflagged hours against EPA monitors → SI Tables S3.3–S3.4 |
+| `S15_flag_threshold_sweep.R` | Threshold search across flag rule families → SI Table S3.5, Figure S3.1 |
+| `S16_flag_definition_age_trends.R` | Age trend in flagged hours under nine flag rules → SI Table S3.6 |
 
 ## Other folders
 
