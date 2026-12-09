@@ -4,8 +4,8 @@
 # STRINGENT persistent / permanent degradation classification.
 # This is the analysis behind the paper's 1,146 persistent / 206 permanent result.
 # NOTE: uses FLAG_REL_Q = 0.90 (sensor-specific 90th percentile of relative divergence)
-# rather than the 85th percentile used in the primary analysis (documented in SI S5.1).
-# => Section S5; Tables S5.1-S5.2; Figures S5.1-S5.4.
+# rather than the 85th percentile used in the primary analysis (documented in SI section S10).
+# => SI section S10; Tables S10.1-S10.2.
 #
 # Extracted VERBATIM from purpleair_degradation2.Rmd (chunk #38 lines 23037-24214).
 # Code is unmodified; see REPRODUCING.md for paths and run order.

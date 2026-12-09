@@ -121,7 +121,7 @@ expresses the same gap as a share of the average reading, 2|A−B|/(A+B).
 An hour is **flagged** when the two channels differ by more than 5 µg/m³ and the relative divergence is also above
 0.7. This is the hourly screen the U.S. EPA applies before correcting PurpleAir data. Requiring both conditions keeps
 sensors from being flagged just because PM2.5 is high, when even healthy channels can differ by more than 5 µg/m³, or
-just because it is low, when a small gap is a large relative difference. The paper's SI (section S12) compares this rule
+just because it is low, when a small gap is a large relative difference. The paper's SI (section S3) compares this rule
 with a sensor-specific threshold and with the rules used by other groups.
 
 **Removing the seasonal cycle.** Many CONUS sensors were installed between June and October, so a given age tends to

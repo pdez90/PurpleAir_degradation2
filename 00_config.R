@@ -34,7 +34,7 @@ GCS_BUCKET  <- "your-gcs-bucket"
 FLAG_ABS_THRESHOLD <- 5     # ug/m3; |A-B| criterion for flagged degradation
 FLAG_REL_Q         <- 0.85  # sensor-specific percentile of relative divergence
                             # NOTE: 08_persistent_degradation.R
-                            # deliberately uses 0.90 (see SI section S5.1)
+                            # deliberately uses 0.90 (see SI section S10)
 PM_MAX             <- 1500  # ug/m3; cf_1 plausibility ceiling
 MAX_MODEL_ROWS     <- 2.5e6 # sampling cap for the largest model fits
 LANDMARK_HOURS     <- 10000 # landmark for the Cox survivorship models
