@@ -155,7 +155,7 @@ ui <- page_navbar(
     layout_columns(col_widths = c(3, 3, 3, 3),
       value_box("Sensors analysed", fmtn(HEAD$sensors), "across four regions"),
       value_box("Channel disagreement", paste0("+", fmt(HEAD$slope, 2), " µg/m³"), "added for each year of sensor age"),
-      value_box("U.S. EPA correction", "Within 0.5 µg/m³", "of regulatory monitors for the first five years"),
+      value_box("U.S. EPA correction", "Within about 0.5 µg/m³", "of regulatory monitors for the first five years"),
       value_box("Half of sensors offline", paste0(fmt(min(HEAD$km), 1), " to ", fmt(max(HEAD$km), 1), " years"), "depending on the region")),
     card_plot("Where the sensors are", plotOutput("map", height = "620px"),
       foot = card_footer(note("Each dot is a 1-degree cell, roughly 100 km across, sized by the number of sensors in it. Cells with fewer than 10 sensors are drawn as small grey dots and carry no count."))),
@@ -167,8 +167,8 @@ ui <- page_navbar(
                 "In CONUS, corrected readings stay within about 0.5 µg/m³ of nearby regulatory monitors through age five. Older sensors are scarce, and their estimate leans heavily on a few monitors, so it is less certain."),
         tags$li(tags$b("Many sensors stop reporting early, and how early depends on the region. "),
                 "Half of the sensors had stopped sending data within about a year in India and Africa, compared with about three and a half years in CONUS."),
-        tags$li(tags$b("Heavy pollution leaves a mark that usually fades. "),
-                "The more high PM2.5 a sensor saw over the previous four weeks, the further its channels drift apart in the following week, even compared with the same sensor's own clean weeks. Most sensors that degraded for a long stretch later recovered."))),
+        tags$li(tags$b("The gap between the channels is larger after heavy pollution, but not clearly because of damage. "),
+                "The more high PM2.5 a sensor recorded over the previous four weeks, the larger the gap between its channels in the following week. Much of this reflects pollution that continued into that week and sensors that were already failing, so it is not clear evidence of damage. Of 1,099 sensors that degraded for a long stretch, 16 recovered, 186 stayed degraded, and the rest moved in and out of the degraded range."))),
     card(markdown(about_md))),
 
   nav_panel("Aging",
@@ -189,11 +189,11 @@ ui <- page_navbar(
   nav_panel("Dropout",
     layout_columns(col_widths = c(7, 5),
       card_plot("Share of sensors still reporting", plotOutput("km", height = "440px", hover = hoverOpts("km_hover", delay = 80, nullOutside = FALSE)), uiOutput("km_hover_txt"),
-        foot = card_footer(note("A Kaplan-Meier estimate. A sensor counts as offline after its last observation, and each curve stops once fewer than 10 sensors remain. The four regions together follow the CONUS curve closely, so that curve is listed in the table below instead."))),
+        foot = card_footer(note("A Kaplan-Meier estimate. A sensor counts as offline after its last observation, and each curve stops once fewer than 10 sensors remain. The four regions together follow the CONUS curve closely, so that curve is not drawn."))),
       card_plot("Time until flagged hours become common",
         radioButtons("eff_thr", NULL, c("5% of hours flagged" = 0.05, "10% of hours flagged" = 0.1), inline = TRUE),
         plotOutput("eff", height = "360px"),
-        foot = card_footer(note("The typical sensor age at which a sensor's share of flagged hours first rises above the threshold and stays there, with a 95% confidence interval. An arrow means the upper limit was not reached during the study, and \"not reached\" means fewer than half of the sensors ever reached the threshold.")))),
+        foot = card_footer(note("The median sensor age at which a sensor's running share of flagged hours first reaches the threshold, with a 95% confidence interval. The median is a Kaplan-Meier estimate that treats sensors that stopped reporting as censored. An arrow means the upper limit was not reached during the study, and \"not reached\" means the estimated share of sensors reaching the threshold stayed below half during the study.")))),
     layout_columns(col_widths = c(6, 6),
       tcard("Typical time before a sensor stops reporting",
         radioButtons("km_grouping", NULL, c("Region", "Climate zone", "Region × climate zone"), inline = TRUE),
@@ -202,13 +202,13 @@ ui <- page_navbar(
         note("Each row compares a sensor at the 90th percentile of an early-life measure with one at the 10th percentile, using the first 10,000 hours (about 14 months) of its record. A hazard ratio above 1 means the sensor tends to stop reporting sooner."), DTOutput("hr_table"))),
     tcard("Recovery after lasting degradation", explain("recovery.csv"), DTOutput("rec_table")),
     tcard("Permanently degraded sensors",
-      tags$p("The sensors that degraded and never recovered, with their PurpleAir sensor index, a map, how long each one ran and when its readings went bad, are on the ", tags$b("Degraded sensors"), " tab."))),
+      tags$p("The sensors that degraded and did not recover while we observed them, with their PurpleAir sensor index, a map, how long each one ran and when its readings went bad, are on the ", tags$b("Degraded sensors"), " tab."))),
 
   nav_panel("Degraded sensors",
-    tcard("Sensors whose readings went bad and never recovered",
-      tags$p(sprintf("%s sensors, about %s%% of all sensors, became permanently degraded: from some point on, their two channels disagreed on several measures and never came back together. The typical sensor ran for %s years, went bad at %s years of age and then kept sending untrustworthy data for another %s years. Their readings after the onset should not be used.",
+    tcard("Sensors whose readings went bad and did not recover while we observed them",
+      tags$p(sprintf("%s sensors, about %s%% of all sensors, became permanently degraded: from some point on, their two channels disagreed on several measures and did not come back together while we observed them. The typical sensor ran for %s years, went bad at %s years of age and then kept sending untrustworthy data for another %s years. Their readings after the onset should not be used.",
         fmtn(HEAD$deg_n), fmt(100 * HEAD$deg_n / HEAD$sensors, 1), fmt(HEAD$deg_run, 1), fmt(HEAD$deg_onset, 1), fmt(HEAD$deg_years, 1))),
-      note("Onset is the start of the first 180-day stretch in which at least two measures (flagged hours, relative divergence and |A−B|) stayed above their degradation thresholds, after which the sensor never met the much stricter recovery rule. The rule is deliberately strict, so a sensor that is not listed may still have had shorter bad periods.")),
+      note("Onset is the start of the first 180-day stretch in which at least two measures (flagged hours, relative divergence and |A−B|) stayed above their degradation thresholds, after which the sensor did not meet the much stricter recovery rule while we observed it. The rule is deliberately strict, so a sensor that is not listed may still have had shorter bad periods.")),
     layout_columns(col_widths = c(3, 3, 3, 3),
       value_box("Permanently degraded", fmtn(HEAD$deg_n), "sensors in the four regions"),
       value_box("Typical age at onset", paste0(fmt(HEAD$deg_onset, 1), " years"), "when the readings went bad"),
@@ -234,13 +234,14 @@ ui <- page_navbar(
         radioButtons("band_region", NULL, REG_ORDER, inline = TRUE),
         radioButtons("band_view", NULL, c("Average |A−B| over the next 7 days" = "abs", "Change compared with the same sensor's clean weeks" = "within"), inline = TRUE),
         plotOutput("bands", height = "420px"),
-        foot = card_footer(note("Exposure is the total PM2.5 above 35 µg/m³ over the previous 28 days, in µg/m³-days. The number under each band is the count of sensor-days. Bars show 95% confidence intervals."))),
+        foot = card_footer(note("Exposure is the total PM2.5 above 35 µg/m³ over the previous 28 days, in µg/m³-days. The number under each band is the count of sensor-days. Bars show 95% confidence intervals."), note("These are associations. The differences become close to zero when the outcome is limited to hours in which the sensor itself read 5-15 µg/m³."))),
       card_plot("Long exposure versus short spikes",
         layout_columns(col_widths = c(6, 6), selectInput("jm_grouping", "Compare by", c("Region", "Climate zone", "Region × climate zone")), selectInput("jm_outcome", "Outcome in the following week", NULL)),
         selectInput("jm_group", "Group", NULL, width = "100%"),
         plotOutput("joint", height = "380px"),
-        foot = card_footer(note("Each model includes both the total PM2.5 above the threshold over the previous 28 days and the single highest day, so each effect is adjusted for the other. Blue shows the effect of 100 more µg/m³-days of total exposure and orange the effect of a spike 10 µg/m³ higher.")))),
-    tcard("Fire season in the United States", explain("wildfire_season.csv"), DTOutput("fire_table")),
+        foot = card_footer(note("Each model includes both the total PM2.5 above the threshold over the previous 28 days and the single highest hour, so each effect is adjusted for the other. Blue shows the effect of 100 more µg/m³-days of total exposure and orange the effect of a spike 10 µg/m³ higher. The models have no offset. For flagged hours, the share flagged on the previous day is included as a covariate."), note("These are associations. For all regions together, the total-exposure estimate becomes close to zero when the outcome is limited to hours in which the sensor itself read 5-15 µg/m³, when exposure is taken from the GEOS-CF model instead of the sensor, or when days with mostly flagged hours are left out of the exposure. In the last case the spike estimate stays positive. The estimate does not shrink when GEOS-CF, rather than the sensor, is used to choose the hours with PM2.5 of 5-15 µg/m³. It is then 0.607 µg/m³ (95% CI: 0.480, 0.734) per 100 µg/m³-days.")))),
+    tcard("Fire season in the United States", explain("wildfire_season.csv"), DTOutput("fire_table"),
+      note("These estimates come mainly from failing sensors whose high readings count as exposure. When exposure from days with at least half of the hours flagged is left out, the four total-exposure estimates for |A−B| fall from between 2.7 and 22 µg/m³ to between -2.3 and 0.7 µg/m³, so they should not be read as an effect of smoke or particle type.")),
     tcard("All long-exposure and short-spike results for the chosen grouping", explain("highpm_joint_models.csv"), DTOutput("jm_table"))),
 
   nav_panel("Calibration (CONUS)",
@@ -413,7 +414,7 @@ server <- function(input, output, session) {
     names(d) <- c("Region", "Early-life measure", "Sensors", "Hazard ratio, 90th vs 10th percentile", "95% CI, lower", "95% CI, upper", "p-value"); dt(d)
   })
   output$rec_table <- renderDT({
-    d <- D$recovery; names(d) <- c("Region", "Sensors with lasting degradation", "Recovered", "Recovered (%)", "Typical age when it began (years)")
+    d <- D$recovery; names(d) <- c("Region", "Sensors with lasting degradation", "Recovered", "Intermittently degraded", "Permanently degraded", "Typical age when it began (years)")
     dt(d, options = list(dom = "t"))
   })
 
@@ -422,11 +423,11 @@ server <- function(input, output, session) {
     d <- D$bands[D$bands$region == input$band_region, ]; validate(need(nrow(d) > 0, "There are no results for this region."))
     d$band <- factor(d$band, BANDS)
     if (input$band_view == "abs") { d$y <- d$mean_abs_next7; d$lo <- d$lwr; d$hi <- d$upr; yl <- "Average |A−B|, next 7 days (µg/m³)" }
-    else { d$y <- d$within_sensor_diff; d$lo <- d$within_lwr; d$hi <- d$within_upr; yl <- "Change from the sensor's clean weeks (µg/m³)" }
+    else { d$y <- d$within_sensor_diff; d$lo <- d$within_lwr; d$hi <- d$within_upr; yl <- "Change from clean weeks (µg/m³)" }
     col <- REG[[input$band_region]]
     ggplot(d, aes(band, y, group = 1)) + geom_hline(yintercept = 0, colour = AXIS) + geom_line(colour = col, linewidth = 0.7, na.rm = TRUE) +
       geom_errorbar(aes(ymin = lo, ymax = hi), width = 0.15, colour = col, na.rm = TRUE) + geom_point(colour = col, size = 3.2, na.rm = TRUE) +
-      geom_text(aes(label = ifelse(is.na(y), "", fmt(y, 1))), vjust = -1.2, size = 4.3, na.rm = TRUE) +
+      geom_text(aes(y = ifelse(is.na(hi), y, hi), label = ifelse(is.na(y), "", fmt(y, 1))), vjust = -0.9, size = 4.3, na.rm = TRUE) +
       scale_x_discrete(labels = function(x) paste0(sub("More than ", ">", sub(" to ", "–", x)), "\n", fmtk(d$sensor_days[match(x, d$band)]))) +
       scale_y_continuous(expand = expansion(mult = c(0.05, 0.15))) +
       labs(x = "Total PM2.5 above 35 µg/m³ over the previous 28 days (µg/m³-days)", y = yl) + theme_pa() + theme(panel.grid.major.x = element_blank())
@@ -582,8 +583,8 @@ server <- function(input, output, session) {
   output$sp_clus <- renderDT({
     d <- D$clus[, c("region", "permanently_degraded_sensors", "median_distance_to_nearest_degraded_km", "same_for_random_sensors_km",
                     "share_with_another_within_5km_pct", "same_for_random_sensors_pct", "p_value_closer_than_random")]
-    names(d) <- c("Region", "Permanently degraded sensors", "Distance to nearest one (km)", "Same for random sensors (km)",
-                  "Another within 5 km (%)", "Same for random sensors (%)", "p-value")
+    names(d) <- c("Region", "Sensors", "Nearest one (km)", "Random sensors (km)",
+                  "Another within 5 km (%)", "Random sensors (%)", "p-value")
     dt(d, options = list(dom = "t"))
   })
 
@@ -592,7 +593,10 @@ server <- function(input, output, session) {
   output$dl_cols <- renderTable({
     d <- D$dict[D$dict$file == input$dl_file, c("column", "description")]; names(d) <- c("Column", "Meaning"); d
   }, striped = TRUE, width = "100%", spacing = "s")
-  output$dl_preview <- renderDT(dt(rd(input$dl_file)))
+  output$dl_preview <- renderDT({
+    d <- rd(input$dl_file); names(d) <- gsub("_", "_\u200b", names(d))   # lets long column names wrap
+    dt(d)
+  })
   output$dl <- downloadHandler(filename = function() input$dl_file, content = function(f) file.copy(file.path("data", input$dl_file), f))
   output$dl_dict <- downloadHandler(filename = function() "data_dictionary.csv", content = function(f) file.copy(file.path("data", "data_dictionary.csv"), f))
   output$restr <- renderDT({

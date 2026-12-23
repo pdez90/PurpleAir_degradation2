@@ -55,13 +55,14 @@ time_to_flagged_rate.csv,region,"The study region: CONUS (the contiguous United 
 time_to_flagged_rate.csv,flagged_rate_threshold,"The threshold, as a share of hours. For example, 0.05 means 5% of hours flagged."
 time_to_flagged_rate.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
 time_to_flagged_rate.csv,reached_threshold,The number of sensors that reached the threshold.
-time_to_flagged_rate.csv,median_years,The age in years by which half of the sensors had reached it. It is blank if fewer than half ever did.
+time_to_flagged_rate.csv,median_years,The age in years by which an estimated half of the sensors had reached it. This is a Kaplan-Meier estimate that treats sensors that stopped reporting as censored. It is blank if the estimated share stayed below half during the study.
 time_to_flagged_rate.csv,median_lwr,The lower end of the 95% confidence interval.
 time_to_flagged_rate.csv,median_upr,The upper end of the 95% confidence interval. It is blank if that age was not reached during the study.
 recovery.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 recovery.csv,persistently_degraded,Sensors with a lasting period of channel disagreement.
-recovery.csv,recovered,How many of those sensors later recovered.
-recovery.csv,recovered_pct,"The share that recovered, in percent."
+recovery.csv,recovered,Sensors that met all three recovery thresholds for 180 days.
+recovery.csv,intermittently_degraded,Sensors that met neither the recovery rule nor the permanent-degradation rule. They moved in and out of the degraded range.
+recovery.csv,permanently_degraded,Sensors that stayed degraded and did not recover while we observed them.
 recovery.csv,median_onset_years,"The typical sensor age, in years, when the lasting disagreement began."
 dropout_hazard_ratios.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 dropout_hazard_ratios.csv,measure,The early-life measure being tested.
@@ -88,7 +89,7 @@ exposure_bands.csv,within_upr,The upper end of the 95% confidence interval for t
 highpm_joint_models.csv,grouping,"How the sensors are grouped. Options are region, Köppen-Geiger climate zone (1991–2020, using only sensors that stayed in one zone), region by climate zone, and the fixed panel."
 highpm_joint_models.csv,group,"The region, climate zone or region-by-climate-zone combination."
 highpm_joint_models.csv,outcome,What is measured over the following week.
-highpm_joint_models.csv,exposure,Total exposure is the sum of PM2.5 above the threshold over the previous 28 days. Sharpest spike is the highest daily value above the threshold.
+highpm_joint_models.csv,exposure,Total exposure is the sum of PM2.5 above the threshold over the previous 28 days. Sharpest spike is how far the highest hourly value was above the threshold.
 highpm_joint_models.csv,threshold,"The PM2.5 level, in µg/m³, above which exposure is counted."
 highpm_joint_models.csv,effect_scale,The size of the change in exposure that the estimate refers to.
 highpm_joint_models.csv,effect_type,Whether the estimate is a difference in the outcome's units or an odds ratio.
@@ -155,7 +156,7 @@ calibration_variance.csv,component,The source of error.
 calibration_variance.csv,pct_of_residual_variance,"The share of the remaining error, in percent, that this source accounts for."
 permanently_degraded_sensors.csv,purpleair_sensor_index,The sensor's public PurpleAir index number.
 permanently_degraded_sensors.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
-permanently_degraded_sensors.csv,class,Permanently degraded means the two channels disagreed on several measures from some point onward and never recovered. A change point means a statistical break in the record was also found.
+permanently_degraded_sensors.csv,class,Permanently degraded means the two channels disagreed on several measures from some point onward and the sensor did not recover while we observed it. A change point means a statistical break in the record was also found.
 permanently_degraded_sensors.csv,first_month,The first calendar month with data from the sensor in this study (2018 onward).
 permanently_degraded_sensors.csv,onset_month,"The calendar month in which the lasting disagreement began, accurate to about a month."
 permanently_degraded_sensors.csv,last_month,The last calendar month with data from the sensor in this study.

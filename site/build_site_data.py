@@ -179,9 +179,10 @@ for r in read(os.path.join(FI, "effective_lifetime_by_region.csv")):
 write("time_to_flagged_rate.csv", rows, ["region", "flagged_rate_threshold", "sensors", "reached_threshold", "median_years", "median_lwr", "median_upr"])
 
 rows = [{"region": REGION_LABEL.get(r["region"], r["region"]), "persistently_degraded": r["n_persistent"], "recovered": r["n_recovered"],
-         "recovered_pct": 100 * num(r["recovery_probability"]), "median_onset_years": r["median_onset_year"]}
+         "intermittently_degraded": r["n_intermittent"], "permanently_degraded": r["n_stringent_permanent"], "median_onset_years": r["median_onset_year"]}
         for r in read(os.path.join(FI, "recovery_by_region.csv")) if enough(r["n_persistent"])]
-write("recovery.csv", rows, ["region", "persistently_degraded", "recovered", "recovered_pct", "median_onset_years"])
+rows.sort(key=lambda r: r["region"] != "All regions")   # all regions first, then the order of the summary file
+write("recovery.csv", rows, ["region", "persistently_degraded", "recovered", "intermittently_degraded", "permanently_degraded", "median_onset_years"])
 
 rows = [{"region": REGION_LABEL.get(r["stratum"], r["stratum"]), "measure": r["metric_label"], "sensors": r["n"], "went_offline": r["events"],
          "hr_per_iqr": r["hr_per_iqr"], "hr_per_iqr_lwr": r["hr_per_iqr_lwr"], "hr_per_iqr_upr": r["hr_per_iqr_upr"],
@@ -362,7 +363,7 @@ DICT = {
     "sensors_label": "The count shown on the map, which reads 1-9 when there are fewer than 10 sensors."}),
  "first_seen_by_month.csv": ("Sensors first seen, by month", "How many sensors sent their first valid observation in each calendar month.",
    {"year": "Calendar year.", "month": "Calendar month, from 1 (January) to 12 (December).", "sensors": "The number of sensors first seen in that month."}),
- "age_trends.csv": ("Change with sensor age", "How much each measure changes per year of sensor age, estimated from monthly sensor averages.",
+ "age_trends.csv": ("Change with sensor age", "How much each measure changes per year of sensor age, estimated from daily sensor averages.",
    {"metric": "A short code for the measure. abs is the channel disagreement |A−B|, pct is the relative divergence 2|A−B|/(A+B) and flag is the share of flagged hours. pm_geos, t_era5 and rh_era5 compare PurpleAir with a global model or reanalysis.",
     "metric_label": "The measure and its unit.",
     "model": "Age only, or age plus calendar month. The second version removes the seasonal cycle, which matters because many sensors were installed in the same season.",
@@ -378,14 +379,16 @@ DICT = {
    {"went_offline": "Sensors that stopped reporting during the study period.",
     "median_years": "The age in years by which half had stopped. It is blank if more than half were still reporting at the end.",
     "median_lwr": "The lower end of the 95% confidence interval.", "median_upr": "The upper end of the 95% confidence interval. It is blank if that age was not reached during the study."}),
- "time_to_flagged_rate.csv": ("Time until flagged hours become common", "The typical sensor age at which a sensor's share of flagged hours rises above a threshold and stays there.",
+ "time_to_flagged_rate.csv": ("Time until flagged hours become common", "The median sensor age at which a sensor's running share of flagged hours first reaches a threshold.",
    {"flagged_rate_threshold": "The threshold, as a share of hours. For example, 0.05 means 5% of hours flagged.",
     "reached_threshold": "The number of sensors that reached the threshold.",
-    "median_years": "The age in years by which half of the sensors had reached it. It is blank if fewer than half ever did.",
+    "median_years": "The age in years by which an estimated half of the sensors had reached it. This is a Kaplan-Meier estimate that treats sensors that stopped reporting as censored. It is blank if the estimated share stayed below half during the study.",
     "median_lwr": "The lower end of the 95% confidence interval.", "median_upr": "The upper end of the 95% confidence interval. It is blank if that age was not reached during the study."}),
- "recovery.csv": ("Recovery after lasting degradation", "Sensors whose two channels disagreed for a long stretch, and how many of them later came back into agreement.",
+ "recovery.csv": ("Recovery after lasting degradation", "Sensors whose two channels disagreed for a long stretch, and what happened next: how many recovered, how many moved in and out of the degraded range, and how many stayed degraded.",
    {"persistently_degraded": "Sensors with a lasting period of channel disagreement.",
-    "recovered": "How many of those sensors later recovered.", "recovered_pct": "The share that recovered, in percent.",
+    "recovered": "Sensors that met all three recovery thresholds for 180 days.",
+    "intermittently_degraded": "Sensors that met neither the recovery rule nor the permanent-degradation rule. They moved in and out of the degraded range.",
+    "permanently_degraded": "Sensors that stayed degraded and did not recover while we observed them.",
     "median_onset_years": "The typical sensor age, in years, when the lasting disagreement began."}),
  "dropout_hazard_ratios.csv": ("Early warning signs of dropout", "Whether a sensor's behaviour in its first 10,000 hours (about 14 months) predicts that it will stop reporting sooner.",
    {"measure": "The early-life measure being tested.", "went_offline": "Sensors that later stopped reporting.",
@@ -402,7 +405,7 @@ DICT = {
     "within_lwr": "The lower end of the 95% confidence interval for that difference.", "within_upr": "The upper end of the 95% confidence interval for that difference."}),
  "highpm_joint_models.csv": ("Long exposure versus short spikes, by group", "Models that ask whether a long stretch of high PM2.5 or a single sharp spike matters more for the following week. Both are in the same model, so each effect is adjusted for the other. The window is the previous 28 days.",
    {"outcome": "What is measured over the following week.",
-    "exposure": "Total exposure is the sum of PM2.5 above the threshold over the previous 28 days. Sharpest spike is the highest daily value above the threshold.",
+    "exposure": "Total exposure is the sum of PM2.5 above the threshold over the previous 28 days. Sharpest spike is how far the highest hourly value was above the threshold.",
     "threshold": "The PM2.5 level, in µg/m³, above which exposure is counted.",
     "effect_scale": "The size of the change in exposure that the estimate refers to.",
     "effect_type": "Whether the estimate is a difference in the outcome's units or an odds ratio.",
@@ -439,7 +442,7 @@ DICT = {
    {"component": "The source of error.", "pct_of_residual_variance": "The share of the remaining error, in percent, that this source accounts for."}),
  "permanently_degraded_sensors.csv": ("Permanently degraded sensors", "Every sensor classed as permanently degraded under the strictest rule, with its PurpleAir sensor index so that users can check or exclude it, how long it reported and when its readings went bad. Locations are not included.",
    {"purpleair_sensor_index": "The sensor's public PurpleAir index number.",
-    "class": "Permanently degraded means the two channels disagreed on several measures from some point onward and never recovered. A change point means a statistical break in the record was also found.",
+    "class": "Permanently degraded means the two channels disagreed on several measures from some point onward and the sensor did not recover while we observed it. A change point means a statistical break in the record was also found.",
     "first_month": "The first calendar month with data from the sensor in this study (2018 onward).",
     "onset_month": "The calendar month in which the lasting disagreement began, accurate to about a month.",
     "last_month": "The last calendar month with data from the sensor in this study.",
