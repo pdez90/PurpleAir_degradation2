@@ -844,17 +844,24 @@ make_trajectory_classes <- function(sensor_summary, changepoints, state_summary,
       stringent_permanent == TRUE,
       "Stringent permanently degraded",
       fifelse(
-        has_persistent_degradation == TRUE & !permanent_degradation,
-        "Persistent but recovered",
+        # met the recovery rule: all three rolling measures at or below the recovery
+        # thresholds for RECOVERY_DAYS after onset (recovery_hour from classify step)
+        has_persistent_degradation == TRUE & is.finite(recovery_hour),
+        "Persistent, recovered",
         fifelse(
-          hmm_like_permanent_degraded == TRUE,
-          "HMM-like final degraded",
+          # neither recovered nor permanently degraded
+          has_persistent_degradation == TRUE,
+          "Persistent, intermittently degraded",
           fifelse(
-            max_roll_flag_rate >= DEGRADED_FLAG_RATE |
-              max_roll_rel_ab >= DEGRADED_REL_AB |
-              max_roll_abs_ab >= DEGRADED_ABS_AB,
-            "Intermittently noisy/degraded",
-            "No strong degradation evidence"
+            hmm_like_permanent_degraded == TRUE,
+            "HMM-like final degraded",
+            fifelse(
+              max_roll_flag_rate >= DEGRADED_FLAG_RATE |
+                max_roll_rel_ab >= DEGRADED_REL_AB |
+                max_roll_abs_ab >= DEGRADED_ABS_AB,
+              "Intermittently noisy/degraded",
+              "No strong degradation evidence"
+            )
           )
         )
       )
@@ -867,23 +874,35 @@ make_trajectory_classes <- function(sensor_summary, changepoints, state_summary,
 
 make_recovery_table <- function(sensor_summary, label) {
 
-  rec <- sensor_summary[
-    has_persistent_degradation == TRUE,
-    .(
+  # Three outcomes that add up to n_persistent:
+  #   recovered     met the recovery rule (recovery_hour is set when all three rolling measures
+  #                 stay at or below the recovery thresholds for RECOVERY_DAYS after onset)
+  #   permanent     stringent permanent degradation (same rule as make_trajectory_classes)
+  #   intermittent  neither of the two
+  p <- sensor_summary[has_persistent_degradation == TRUE]
+  p[, is_recovered := is.finite(recovery_hour)]
+  p[, is_permanent := !is_recovered & (
+    permanent_degradation == TRUE &
+      n_persistent_metrics >= MIN_METRICS_FOR_PERMANENT &
+      persistence_score >= MIN_PERSISTENCE_SCORE
+  ) %in% TRUE]
+
+  count_outcomes <- function(d) {
+    d[, .(
       n_persistent = .N,
-      n_stringent_permanent = sum(
-        permanent_degradation == TRUE &
-          n_persistent_metrics >= MIN_METRICS_FOR_PERMANENT &
-          persistence_score >= MIN_PERSISTENCE_SCORE,
-        na.rm = TRUE
-      ),
-      n_recovered = sum(!permanent_degradation, na.rm = TRUE),
-      recovery_probability = mean(!permanent_degradation, na.rm = TRUE),
+      n_recovered = sum(is_recovered),
+      n_intermittent = sum(!is_recovered & !is_permanent),
+      n_stringent_permanent = sum(is_permanent),
+      share_recovered = mean(is_recovered),
+      share_intermittent = mean(!is_recovered & !is_permanent),
+      share_permanent = mean(is_permanent),
       median_onset_year = median(persistent_onset_year, na.rm = TRUE),
       median_effective_lifetime_year = median(effective_lifetime_year, na.rm = TRUE)
-    ),
-    by = region
-  ]
+    ), by = region]
+  }
+
+  # one row per region, then "Global" for all regions together
+  rec <- rbind(count_outcomes(p), count_outcomes(copy(p)[, region := "Global"]))
 
   fwrite(rec, file.path(OUTDIR, paste0("recovery_summary_by_region_", label, ".csv")))
   rec[]

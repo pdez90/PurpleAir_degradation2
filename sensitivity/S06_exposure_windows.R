@@ -207,13 +207,14 @@ fit_cell <- function(dd, burden_col, spike_col, fut_abs_col, fut_flag_col,
     out[["abs"]] <- data.table(outcome = "Future |A-B|",
       est = ct["b100","Estimate"], se = ct["b100","Std. Error"], n = m1$nobs)
   }
+  # Previous-day flagged logit is an ordinary covariate (free coefficient), not an offset, as in script 06.
   # fixest::feglm does not accept cbind() outcomes: use proportion + weights
   dd[, flag_prop := get(fut_flag_col) / pmax(get(fut_tot_col), 1)]
   dd[, flag_wt := pmax(get(fut_tot_col), 1)]
   m2 <- tryCatch(feglm(
     flag_prop ~ b100 + s10 + ns(pm_day,3) + ns(pm_sd_day,3) +
-      ns(age_days,3) | station,
-    data = dd, family = binomial(), weights = ~flag_wt, offset = ~off_prev,
+      ns(age_days,3) + off_prev | station,
+    data = dd, family = binomial(), weights = ~flag_wt,
     cluster = ~station), error = function(e) NULL)
   if (!is.null(m2)) {
     ct <- coeftable(m2)

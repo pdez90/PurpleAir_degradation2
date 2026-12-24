@@ -22,6 +22,7 @@
 #   Rscript sensitivity/S14_flag_rules_vs_monitors.R [ROOT]
 # ============================================================
 suppressPackageStartupMessages(library(data.table))
+source("/Users/priyanka/Downloads/PurpleAir_EPA/repo_clean/epa_correction.R")  # [full EPA correction, Dec 2026]
 args <- commandArgs(trailingOnly = TRUE)
 ROOT <- if (length(args) >= 1) args[1] else Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")
 join_rdata <- file.path(ROOT, "pa_epa_100m_join", "pa_epa_joined_within_100m_2018_2025.RData")
@@ -43,7 +44,7 @@ d <- d[is.finite(a) & is.finite(b) & a >= 0 & b >= 0 & a <= 1500 & b <= 1500 & i
          is.finite(rh) & rh >= 0 & rh <= 100]
 d[, `:=`(pa = (a + b) / 2, absd = abs(a - b))]
 d[, rel := fifelse(a + b > 0, 2 * absd / (a + b), 0)]
-d[, err := (0.524 * pa - 0.0862 * rh + 5.75) - epa]
+d[, err := epa_correction(pa, rh) - epa]
 setkey(d, station, datetime_utc)
 say("Paired hours: ", format(nrow(d), big.mark = ","), " | sensors: ", uniqueN(d$station))
 

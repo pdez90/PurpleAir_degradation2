@@ -474,8 +474,10 @@ extract_fixest_term <- function(fit, term, scale_mult = 1, effect_type = "mean_d
 
   beta <- cf[term, "Estimate"]
   se <- cf[term, "Std. Error"]
-  pcol <- grep("^Pr", colnames(cf), value = TRUE)[1]
-  pval <- cf[term, pcol]
+  # Two-sided t test with (sensors in the fit - 1) degrees of freedom, for every model. feols already does this
+  # with sensor-clustered SEs; feglm (binomial) would report a normal test, which is too lenient with few sensors.
+  # Sensors that fixest drops (never flagged in the flagged-hours model) are not counted.
+  pval <- 2 * pt(-abs(beta / se), df = fit$fixef_sizes[["station"]] - 1)
 
   if (effect_type == "odds_ratio") {
     data.table(
@@ -525,9 +527,14 @@ fit_one_model_set <- function(dt_fit, outcome_key, outcome_var, outcome_label) {
   common_rhs <- paste0(
     "ns(pm_mean, df = 4) + ",
     "ns(pm_sd, df = 3) + ",
-    "ns(op_bin, df = 4) + ",
-    "offset(offset_logit_prev)"
+    "ns(op_bin, df = 4)"
   )
+
+  # Flagged-hours model only: previous flagged logit as an ordinary covariate (free coefficient).
+  # The linear models have no term for it.
+  if (outcome_key == "future_flagged") {
+    common_rhs <- paste0(common_rhs, " + offset_logit_prev")
+  }
 
   model_specs <- list(
     cumulative_only = list(
@@ -1945,7 +1952,7 @@ fwrite(tab_s19, file.path(TABLE_DIR, "Table_S19_global_high_pm_associations.csv"
 make_docx_table(
   tab_s19,
   "Table S19. Global associations between prior high-PM exposure and future degradation",
-  "Models include sensor fixed effects, spline terms for contemporaneous mean PM₂.₅, PM₂.₅ variability, and operational age, and an offset for previous flagged degradation. Standard errors are clustered at the sensor level. Odds ratios are reported for future flagged degradation; mean differences are reported for continuous outcomes.",
+  "Models include sensor fixed effects, spline terms for contemporaneous mean PM₂.₅, PM₂.₅ variability, and operational age. The |A-B| models and the other continuous-outcome models have no offset. The flagged-hours models include the logit of the previous day's share of flagged hours as a covariate. Standard errors are clustered at the sensor level. Odds ratios are reported for future flagged degradation; mean differences are reported for continuous outcomes.",
   file.path(TABLE_DIR, "Table_S19_global_high_pm_associations.docx")
 )
 
@@ -2733,8 +2740,10 @@ extract_fixest_term <- function(fit, term, scale_mult = 1, effect_type = "mean_d
 
   beta <- cf[term, "Estimate"]
   se <- cf[term, "Std. Error"]
-  pcol <- grep("^Pr", colnames(cf), value = TRUE)[1]
-  pval <- cf[term, pcol]
+  # Two-sided t test with (sensors in the fit - 1) degrees of freedom, for every model. feols already does this
+  # with sensor-clustered SEs; feglm (binomial) would report a normal test, which is too lenient with few sensors.
+  # Sensors that fixest drops (never flagged in the flagged-hours model) are not counted.
+  pval <- 2 * pt(-abs(beta / se), df = fit$fixef_sizes[["station"]] - 1)
 
   if (effect_type == "odds_ratio") {
     data.table(
@@ -2781,9 +2790,14 @@ fit_one_model_set <- function(dt_fit, outcome_key, outcome_var, outcome_label) {
   common_rhs <- paste0(
     "ns(pm_mean, df = 4) + ",
     "ns(pm_sd, df = 3) + ",
-    "ns(op_bin, df = 4) + ",
-    "offset(offset_logit_prev)"
+    "ns(op_bin, df = 4)"
   )
+
+  # Flagged-hours model only: previous flagged logit as an ordinary covariate (free coefficient).
+  # The linear models have no term for it.
+  if (outcome_key == "future_flagged") {
+    common_rhs <- paste0(common_rhs, " + offset_logit_prev")
+  }
 
   model_specs <- list(
     frequency_only = list(

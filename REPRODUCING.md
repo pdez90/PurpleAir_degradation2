@@ -42,7 +42,7 @@ See the tables in README.md, which map every script to the figures, tables and S
 
 - **Code provenance.** The analysis code was first extracted from the original working notebook (see [PROVENANCE.md](PROVENANCE.md)). Later changes are in the git history.
 - **Syntax.** All scripts parse cleanly under R.
-- **Reported numbers.** `verify_paper_numbers.R` checks 52 values quoted in the paper and SI against the analysis outputs, and all pass.
+- **Reported numbers.** `verify_paper_numbers.R` checks 59 values quoted in the paper and SI against the analysis outputs, and all pass.
 - **Website.** `run_figures_and_checks.sh` checks that the website publishes only aggregated results with at least 10 sensors per group, and that every tab draws.
 
 ## 5. Verifying
