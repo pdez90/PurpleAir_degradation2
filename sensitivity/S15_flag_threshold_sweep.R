@@ -27,7 +27,8 @@
 #         flag_threshold_sweep.png   (aggregated results only)
 #   Rscript sensitivity/S15_flag_threshold_sweep.R [ROOT]
 # ============================================================
-suppressPackageStartupMessages({ library(data.table); library(ggplot2) })
+suppressPackageStartupMessages({ library(data.table); library(ggplot2); library(ggrepel) })
+source("/Users/priyanka/Downloads/PurpleAir_EPA/repo_clean/epa_correction.R")  # [full EPA correction, Dec 2026]
 args <- commandArgs(trailingOnly = TRUE)
 ROOT <- if (length(args) >= 1) args[1] else Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")
 join_rdata <- file.path(ROOT, "pa_epa_100m_join", "pa_epa_joined_within_100m_2018_2025.RData")
@@ -45,7 +46,7 @@ d <- d[, .(station = as.character(station), datetime_utc = as.POSIXct(datetime_u
            a = as.numeric(pa_pm25_a), b = as.numeric(pa_pm25_b), rh = as.numeric(pa_rh), epa = as.numeric(epa_pm25))]
 d <- d[is.finite(a) & is.finite(b) & a >= 0 & b >= 0 & a <= 1500 & b <= 1500 & is.finite(epa) & epa >= 0 &
          is.finite(rh) & rh >= 0 & rh <= 100]
-d[, `:=`(absd = abs(a - b), corr = 0.524 * (a + b) / 2 - 0.0862 * rh + 5.75)]
+d[, `:=`(absd = abs(a - b), corr = epa_correction((a + b) / 2, rh))]
 d[, rel := fifelse(a + b > 0, 2 * absd / (a + b), 0)]
 d[, t0 := min(datetime_utc), by = station]
 d[, late := datetime_utc >= t0 + EARLY_DAYS * 86400]
@@ -93,13 +94,13 @@ named <- rbind(
   res[family == "rel_only" & abs(param - 0.4) < 1e-9][, rule := "Wallace 2022: rel > 0.4 only"],
   res[family == "fixed_or" & abs(param - 0.7) < 1e-9][, rule := "Bay Area: |A-B| > 5 or rel > 0.7"],
   res[family == "abs_only" & param == 5][, rule := "|A-B| > 5 only"])
-named[, lab := c("No flag", "Paper", "First 90 days", "Fixed 0.7", "Nilson", "Wallace", "Bay Area", "|A−B| > 5")[match(rule, unique(rule))]]
+named[, lab := c("No flag", "Paper", "First 90 days", "Fixed 0.7", "Nilson", "Wallace", "Bay Area", "|A\u2212B| > 5")[match(rule, unique(rule))]]
 setcolorder(named, "rule"); fwrite(named, file.path(outdir, "flag_threshold_sweep_named_rules.csv"))
 print(named[, .(lab, sample, kept = round(pct_hours_kept, 1), r = round(r, 3), rmse = round(rmse, 2), nrmse = round(nrmse_pct, 1), mae = round(mae, 2), bias = round(bias, 2))])
 
 # trade-off figure, on the later sample so every family is comparable
 FAM <- c(sensor_pct_full = "Sensor percentile, whole record", sensor_pct_early = "Sensor percentile, first 90 days",
-         fixed_and = "|A−B| > 5 and fixed threshold", fixed_or = "|A−B| > 5 or fixed threshold", abs_only = "|A−B| only", rel_only = "Relative difference only")
+         fixed_and = "|A\u2212B| > 5 and fixed threshold", fixed_or = "|A\u2212B| > 5 or fixed threshold", abs_only = "|A\u2212B| only", rel_only = "Relative difference only")
 pl <- res[sample == "late" & family %in% names(FAM)][, fam := factor(FAM[family], FAM)]
 setorder(pl, fam, pct_hours_kept)
 nm <- named[sample == "late" & !is.na(param)]
@@ -114,8 +115,13 @@ g <- ggplot(long, aes(pct_hours_kept, value, colour = fam)) +
   geom_hline(data = bl, aes(yintercept = y), linetype = 2, colour = "#999999", linewidth = 0.3) +
   geom_path(linewidth = 0.7) + geom_point(size = 0.8) +
   geom_point(data = nml, aes(pct_hours_kept, value), inherit.aes = FALSE, shape = 21, size = 2.6, fill = "white", colour = "#191919", stroke = 0.7) +
-  geom_text(data = nml, aes(pct_hours_kept, value, label = lab), inherit.aes = FALSE, size = 2.4, hjust = 1.15, vjust = -0.6, family = font) +
+  ggrepel::geom_label_repel(data = nml, aes(pct_hours_kept, value, label = lab), inherit.aes = FALSE, size = 2.4, family = font,
+                           fill = scales::alpha("white", 0.85), label.size = NA, label.padding = 0.12,
+                           colour = "#191919", segment.colour = "#191919", segment.size = 0.25, min.segment.length = 0,
+                           box.padding = 0.5, point.padding = 0.3, point.size = 2.6, force = 3, force_pull = 0.5,
+                           max.time = 5, max.iter = 1e6, max.overlaps = Inf, seed = 15) +
   facet_wrap(~ variable, scales = "free_y", nrow = 1) +
+  scale_y_continuous(expand = expansion(mult = c(0.05, 0.14))) +
   scale_colour_manual(values = c("#257de0", "#00b894", "#f47230", "#6a4ce2", "#666666", "#c2185b"), name = NULL) +
   labs(x = "Hours kept after removing flagged hours (%)", y = NULL) +
   theme_minimal(base_size = 8, base_family = font) +

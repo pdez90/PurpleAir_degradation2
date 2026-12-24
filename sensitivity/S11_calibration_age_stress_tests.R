@@ -28,6 +28,7 @@
 # ============================================================
 
 suppressPackageStartupMessages({ library(data.table); library(ggplot2) })
+source("/Users/priyanka/Downloads/PurpleAir_EPA/repo_clean/epa_correction.R")  # US-wide EPA equation, Eq. 3 of the paper (Dec 2026)
 
 args <- commandArgs(trailingOnly = TRUE)
 ROOT <- "/Users/priyanka/Downloads/PurpleAir_EPA"
@@ -85,9 +86,9 @@ run_one <- function(d, tag) {
   say("=== ", tag, " | rows ", format(nrow(d), big.mark = ","), " | sensors ", uniqueN(d$station))
   pre <- function(f) file.path(outdir, paste0(tag, "_", f))
   d <- copy(d)
-  d[, res_epa := (0.524 * pa - 0.0862 * rh + 5.75) - epa]
+  d[, res_epa := epa_us_2021(pa, rh) - epa]
   d[, res_static := fitted(lm(epa ~ pa + rh, data = d)) - epa]
-  CAL <- c(res_epa = "EPA national correction (fixed)", res_static = "Static fit, all ages")
+  CAL <- c(res_epa = "EPA correction (US-wide equation, fixed)", res_static = "Static fit, all ages")
 
   # ---- A. composition ----
   A <- d[, { hs <- .SD[, .N, by = station]$N; hm <- .SD[, .N, by = monitor]$N

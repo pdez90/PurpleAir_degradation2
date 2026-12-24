@@ -6,7 +6,7 @@ We analyze 439,175,505 hourly observations (2018–2025) from 34,781 outdoor Pur
 
 ## Key definition
 
-An hour is **flagged** when the two channels differ by more than 5 µg/m³ (|A−B| > 5) and the relative divergence 2|A−B|/(A+B) exceeds 0.7. This is the U.S. EPA hourly screen for PurpleAir data (Barkjohn et al. 2022). Set `PA_FLAG_RULE=sensor85` to use instead the sensor-specific rule of deSouza et al. (2023), in which the relative threshold is the 85th percentile of each sensor's whole record (SI section S12 compares the two). The persistent and permanent degradation classification (`08`) uses its own sensor-specific 90th-percentile rule over 180-day windows (SI section S8).
+An hour is **flagged** when the two channels differ by more than 5 µg/m³ (|A−B| > 5) and the relative divergence 2|A−B|/(A+B) exceeds 0.7. This is the U.S. EPA hourly screen for PurpleAir data (Barkjohn et al. 2022). Set `PA_FLAG_RULE=sensor85` to use instead the sensor-specific rule of deSouza et al. (2023), in which the relative threshold is the 85th percentile of each sensor's whole record (SI section S12 compares the two). The persistent and permanent degradation classification (`08`) uses its own sensor-specific 90th-percentile rule over 180-day windows (SI section S10).
 
 ## Running everything
 
@@ -64,7 +64,7 @@ bash run_figures_and_checks.sh       # figures, number checks, website data and 
 
 ## Verification
 
-`Rscript verify_paper_numbers.R` checks the values quoted in the paper against the analysis outputs (52 checks). It reads existing outputs only and takes seconds.
+`Rscript verify_paper_numbers.R` checks the values quoted in the paper against the analysis outputs (59 checks). It reads existing outputs only and takes seconds.
 
 ## Provenance
 

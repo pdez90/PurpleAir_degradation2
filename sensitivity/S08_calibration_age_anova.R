@@ -39,6 +39,7 @@ suppressPackageStartupMessages({
   library(lmtest)
   library(ggplot2)
 })
+source("/Users/priyanka/Downloads/PurpleAir_EPA/repo_clean/epa_correction.R")  # [full EPA correction, Dec 2026]
 
 args <- commandArgs(trailingOnly = TRUE)
 join_rdata <- if (length(args) >= 1) args[1] else
@@ -199,7 +200,8 @@ run_one <- function(d, tag) {
   }
   C <- rbind(
     metrics_by_age(d, d$pa, "Raw cf_1 (uncorrected)"),
-    metrics_by_age(d, 0.524 * d$pa - 0.0862 * d$rh + 5.75, "EPA national correction (Barkjohn 2021), fixed"),
+    metrics_by_age(d, epa_correction(d$pa, d$rh), "EPA correction (US-wide + extreme; Barkjohn 2021, 2022), fixed"),
+    metrics_by_age(d, epa_us_2021(d$pa, d$rh), "US-wide equation only (Barkjohn 2021), fixed"),
     metrics_by_age(d, preds$static,   "Static calibration, all ages (CV)"),
     metrics_by_age(d, preds$year1,    "Calibrated on first-year data only (CV)"),
     metrics_by_age(d, preds$ageaware, "Age-aware calibration (CV)"),

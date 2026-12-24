@@ -17,6 +17,7 @@
 # ============================================================
 
 suppressPackageStartupMessages({ library(data.table); library(ggplot2); library(patchwork); library(scales) })
+invisible(Sys.setlocale("LC_CTYPE", "en_US.UTF-8"))  # render \u00b5, \u00b1, \u2212, \u2013 when Rscript starts in the C locale
 
 args <- commandArgs(trailingOnly = TRUE)
 IN  <- if (length(args) >= 1) args[1] else "/Users/priyanka/Downloads/PurpleAir_EPA/figure_inputs"
@@ -125,7 +126,7 @@ curve_panel <- function(m, ylab, mult = 1, title, sub) {
     scale_colour_manual(values = REG_COL) + scale_x_continuous(breaks = 0:AGE_MAX, limits = c(0, AGE_MAX)) + scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
     labs(title = title, subtitle = sub, x = NULL, y = ylab) + theme_pa()
 }
-p2a <- curve_panel("abs", "|A−B| (µg/m³)", 1, "Channel disagreement rises with sensor age",
+p2a <- curve_panel("abs", "|A\u2212B| (\u00b5g/m\u00b3)", 1, "Channel disagreement rises with sensor age",
                    wrp("Grey: 30-day means. Colour: 12-month centred mean, which removes the seasonal cycle. Vertical scales differ by region. Curves stop at 5 years, or earlier where fewer than 30 sensors remain. Figure S4.1 follows one fixed set of sensors.", 125))
 p2b <- curve_panel("flag", "Flagged hours (%)", 100, "So does the share of flagged hours", NULL) + labs(x = "Sensor age (years since first observation)")
 tr <- rd("age_trends.csv")[group_type %in% c("Global", "Region")]
@@ -144,7 +145,7 @@ forest <- function(d, xlab, null, title, sub, legend = FALSE) {
           legend.position = if (legend) "bottom" else "none", legend.text = element_text(size = 7, colour = INK), legend.key.height = unit(9, "pt"))
 }
 d2c <- rbind(tr[metric == "abs", .(group, spec, estimate, lwr, upr)], apc)
-p2c <- forest(d2c, "Change in |A−B| per year of age (µg/m³)", 0, "The age trend survives every adjustment", "Point and 95% CI, sensor-clustered", legend = TRUE) +
+p2c <- forest(d2c, "Change in |A\u2212B| per year of age (\u00b5g/m\u00b3)", 0, "The age trend survives every adjustment", "Point and 95% CI, sensor-clustered", legend = TRUE) +
   guides(colour = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
 p2d <- forest(tr[metric == "flag", .(group, spec, estimate, lwr, upr)], "Odds ratio for a flagged hour, per year of age", 1, "Flagged odds rise in every region", "Point and 95% CI, sensor-clustered")
 fig2 <- (p2a / p2b / (p2c | p2d)) + plot_layout(heights = c(1, 1, 1.25)) + plot_annotation(tag_levels = "a")
@@ -162,7 +163,7 @@ nlab <- comp[, .(age_bin = factor(age_bin, AGES), lab = paste0(n_sensors, "\n", 
 ylo <- min(e$lwr) - 0.75
 p3a <- ggplot(e, aes(age_bin, estimate)) +
   annotate("rect", xmin = 0.4, xmax = 5.5, ymin = -0.5, ymax = 0.5, fill = "#f2f2f2") +
-  annotate("text", x = 0.5, y = 0.62, label = "within ±0.5 µg/m³", hjust = 0, size = 2.3, colour = INK2) +
+  annotate("text", x = 0.5, y = 0.62, label = "within \u00b10.5 \u00b5g/m\u00b3", hjust = 0, size = 2.3, colour = INK2) +
   geom_hline(yintercept = 0, colour = AXIS, linewidth = 0.4) +
   geom_pointrange(aes(ymin = lwr, ymax = upr), colour = REG_COL[["CONUS"]], size = 0.4, linewidth = 0.6) +
   geom_line(aes(group = 1), colour = REG_COL[["CONUS"]], linewidth = 0.4, alpha = 0.6) +
@@ -173,12 +174,12 @@ p3a <- ggplot(e, aes(age_bin, estimate)) +
   scale_y_continuous(limits = c(ylo, NA)) + scale_x_discrete(expand = expansion(add = c(0.6, 1.15))) +
   labs(title = "No age-related bias in the EPA correction through five years",
        subtitle = wrp("Mean bias of the fixed U.S. EPA correction against collocated regulatory monitors, with 95% CI (sensor-clustered)", 78),
-       x = "Sensor age (years)", y = "Corrected PurpleAir − EPA monitor (µg/m³)") + theme_pa() + theme(panel.grid.major.x = element_blank())
+       x = "Sensor age (years)", y = "Corrected PurpleAir \u2212 EPA monitor (\u00b5g/m\u00b3)") + theme_pa() + theme(panel.grid.major.x = element_blank())
 co[, age_bin := factor(age_bin, AGES)]
 p3b <- ggplot(co, aes(age_bin, estimate)) + geom_pointrange(aes(ymin = lo, ymax = hi), colour = INK, size = 0.4, linewidth = 0.6) +
   geom_line(aes(group = 1), colour = INK, linewidth = 0.4, alpha = 0.5) +
   geom_hline(yintercept = 0.524, linetype = 2, colour = INK2, linewidth = 0.3) +
-  annotate("text", x = 6.45, y = 0.524, label = "EPA correction\n(0.524)", hjust = 1, vjust = -0.25, size = 2.2, colour = INK2, lineheight = 0.9) +
+  annotate("text", x = 6.45, y = 0.524, label = "EPA correction\nslope (0.524)", hjust = 1, vjust = -0.25, size = 2.2, colour = INK2, lineheight = 0.9) +
   scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.08))) + scale_x_discrete(expand = expansion(add = c(0.6, 0.6))) +
   labs(title = "Fitted calibration slope by age", subtitle = wrp("Slope of EPA on PurpleAir cf_1 (with RH), refitted within each age group, with 95% CI", 50),
        x = "Sensor age (years)", y = "Slope") + theme_pa() + theme(panel.grid.major.x = element_blank())
@@ -215,8 +216,8 @@ p4b <- ggplot(ef, aes(y, group, colour = group)) +
   labs(title = "Time to a 5% flagged rate", subtitle = "Median and 95% CI", x = "Sensor age (years)", y = NULL) + theme_pa() +
   theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = INK, size = 7))
 hr <- rd("cox_hr_per_iqr.csv")[stratum == "Overall" & metric %in% c("ab_rel", "flagged_ab", "ab_abs", "ab_bias")]
-hr[, lab := factor(c(ab_rel = "Relative divergence", flagged_ab = "Flagged rate", ab_abs = "|A−B|", ab_bias = "Signed A−B")[metric],
-                   levels = rev(c("Relative divergence", "|A−B|", "Flagged rate", "Signed A−B")))]
+hr[, lab := factor(c(ab_rel = "Relative divergence", flagged_ab = "Flagged rate", ab_abs = "|A\u2212B|", ab_bias = "Signed A\u2212B")[metric],
+                   levels = rev(c("Relative divergence", "|A\u2212B|", "Flagged rate", "Signed A\u2212B")))]
 p4c <- ggplot(hr, aes(hr_p90_vs_p10, lab)) + geom_vline(xintercept = 1, colour = AXIS, linewidth = 0.4) +
   geom_pointrange(aes(xmin = hr_p90_vs_p10_lwr, xmax = hr_p90_vs_p10_upr), colour = INK, size = 0.4, linewidth = 0.7) +
   geom_text(aes(label = sprintf("%.2f", hr_p90_vs_p10)), vjust = -1.1, size = 2.4, colour = INK) +
@@ -233,7 +234,7 @@ fpc <- cu_all[((group_type == "FixedPanel" & group == "All regions, fixed panel"
               metric %in% c("abs", "flag") & age_years >= 1 / 12 & age_years <= AGE_MAX]
 if (nrow(fpc[group_type == "FixedPanel"])) {
   fpc[, `:=`(set = fifelse(group_type == "FixedPanel", "Sensors still reporting at 5.5 years", "All sensors"),
-             val = ma12 * fifelse(metric == "flag", 100, 1), panel = fifelse(metric == "abs", "|A−B| (µg/m³)", "Flagged hours (%)"))]
+             val = ma12 * fifelse(metric == "flag", 100, 1), panel = fifelse(metric == "abs", "|A\u2212B| (\u00b5g/m\u00b3)", "Flagged hours (%)"))]
   nfp <- rd("age_trends.csv")[group_type == "FixedPanel" & group == "All regions, fixed panel" & metric == "abs", max(n_sensors)]
   ends <- fpc[is.finite(val)][, .SD[which.max(age_years)], by = .(set, panel)]
   pS <- ggplot(fpc[is.finite(val)], aes(age_years, val, colour = set)) + geom_line(linewidth = 0.9) +
@@ -257,36 +258,56 @@ p5a <- ggplot(er, aes(band, mean_abs, group = 1)) + geom_line(colour = REG_COL[[
   geom_errorbar(aes(ymin = mean_abs_lwr, ymax = mean_abs_upr), width = 0.12, colour = REG_COL[["CONUS"]], linewidth = 0.45) +
   geom_point(colour = REG_COL[["CONUS"]], size = 2.2) +
   geom_text(aes(y = mean_abs_upr, label = sprintf("%.1f", mean_abs)), vjust = -0.8, size = 2.4, colour = INK) +
-  scale_x_discrete(labels = setNames(paste0(gsub(" to ", "–", sub("^>0", "0", sub("More than ", ">", as.character(er$band)))), "\n", er$nlab), as.character(er$band))) + scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.14))) +
-  labs(title = "More PM in the past 28 days, more disagreement after", subtitle = wrp("Mean |A−B| over the following 7 days, by cumulative PM above 35 µg/m³ in the prior 28 days. Bars: 95% CI clustered by sensor. Under each band: sensor-days", 62),
-       x = "Cumulative excess PM in the prior 28 days (µg/m³-days)", y = "Mean |A−B|, next 7 days (µg/m³)") + theme_pa() + theme(panel.grid.major.x = element_blank())
+  scale_x_discrete(labels = setNames(paste0(gsub(" to ", "\u2013", sub("^>0", "0", sub("More than ", ">", as.character(er$band)))), "\n", er$nlab), as.character(er$band))) + scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.14))) +
+  labs(title = "More PM in the past 28 days, more disagreement after", subtitle = wrp("Mean |A\u2212B| over the following 7 days, by cumulative PM above 35 \u00b5g/m\u00b3 in the prior 28 days. Bars: 95% CI clustered by sensor. Under each band: sensor-days", 62),
+       x = "Cumulative excess PM in the prior 28 days (\u00b5g/m\u00b3-days)", y = "Mean |A\u2212B|, next 7 days (\u00b5g/m\u00b3)") + theme_pa() + theme(panel.grid.major.x = element_blank())
 gm <- rd("highpm_global_models.csv"); setnames(gm, c("outcome", "model", "metric", "thr", "window", "scale", "type", "est", "p", "nrows", "nsens"))
 gm <- gm[outcome == "Future |A-B|" & model == "Joint cumulative + spike" & window == "28-day"]
 pe <- parse_est(gm$est); gm[, `:=`(estimate = pe[, 1], lwr = pe[, 2], upr = pe[, 3])]
 gm[, thr := factor(paste0(">", gsub("[^0-9]", "", thr)), levels = c(">35", ">55", ">100", ">150"))]
-gm[, metric_lab := fifelse(grepl("Cumulative", metric), "Cumulative burden\n(per +100 µg/m³-days)", "Sharp spike\n(per +10 µg/m³)")]
+EXPO_LAB <- c("Total exposure\n(per +100 \u00b5g/m\u00b3-days)", "Spike\n(per +10 \u00b5g/m\u00b3)")
+gm[, metric_lab := factor(fifelse(grepl("Cumulative", metric), EXPO_LAB[1], EXPO_LAB[2]), levels = EXPO_LAB)]
 p5b <- ggplot(gm, aes(thr, estimate, colour = metric_lab)) + geom_hline(yintercept = 0, colour = AXIS, linewidth = 0.4) +
   geom_pointrange(aes(ymin = lwr, ymax = upr), position = position_dodge(width = 0.5), size = 0.35, linewidth = 0.6) +
-  scale_colour_manual(values = c("#257de0", "#f47230")) +
-  labs(title = "Sustained burden matters, isolated spikes do not", subtitle = wrp("Joint models, 28-day window: change in next-week |A−B| (µg/m³), 95% CI", 52),
-       x = "PM2.5 threshold (µg/m³)", y = "Change in |A−B| (µg/m³)", colour = NULL) + theme_pa() +
+  scale_colour_manual(values = setNames(c("#257de0", "#f47230"), EXPO_LAB)) +
+  labs(x = "PM2.5 threshold (\u00b5g/m\u00b3)", y = "Change in |A\u2212B| (\u00b5g/m\u00b3)", colour = NULL) + theme_pa() +
   theme(legend.position = "bottom", legend.text = element_text(size = 6.5, colour = INK, lineheight = 0.9), legend.key.height = unit(16, "pt"),
         legend.margin = margin(0, 0, 0, 0), panel.grid.major.x = element_blank())
 wf <- rd("wildfire_stratified_models.csv")[outcome == "fut_abs" & term == "burden100"]
-wf[, `:=`(area = fifelse(grepl("^Western", stratum), "Western CONUS", "Eastern CONUS"), season = fifelse(grepl("Non-fire", stratum), "Rest of year", "Fire season (Jun–Oct)"))]
-p5c <- ggplot(wf, aes(estimate, area, colour = season)) + geom_vline(xintercept = 0, colour = AXIS, linewidth = 0.4) +
-  geom_pointrange(aes(xmin = ci_lwr, xmax = ci_upr), position = position_dodge(width = 0.55), size = 0.35, linewidth = 0.6) +
-  scale_colour_manual(values = c("Fire season (Jun–Oct)" = "#f47230", "Rest of year" = "#257de0")) +
-  labs(title = "Western fire-season PM is far less damaging per unit", subtitle = wrp("Change in next-week |A−B| per +100 µg/m³-days of burden, with 95% CI", 56),
-       x = "Change in |A−B| (µg/m³)", y = NULL, colour = NULL) + theme_pa() +
-  theme(legend.position = "bottom", legend.text = element_text(size = 7, colour = INK), panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = INK, size = 7),
+wf[, `:=`(area = fifelse(grepl("^Western", stratum), "Western CONUS", "Eastern CONUS"), season = fifelse(grepl("Non-fire", stratum), "Rest of year", "Fire season (Jun\u2013Oct)"))]
+DAYS_LAB <- c("All days", "Without exposure from mostly flagged days")
+wf <- wf[, .(area, season, estimate, ci_lwr, ci_upr, days = DAYS_LAB[1])]
+# open markers: same model without exposure from mostly flagged days; drawn when that file exists
+# (columns area, season, estimate, ci_lwr, ci_upr; area Western/Eastern CONUS, season fire/rest)
+wf_file <- file.path(IN, "wildfire_without_flagged_days.csv")
+if (file.exists(wf_file)) {
+  wf2 <- fread(wf_file)
+  wf <- rbind(wf, wf2[, .(area, season = fifelse(season == "fire", "Fire season (Jun\u2013Oct)", "Rest of year"), estimate, ci_lwr, ci_upr, days = DAYS_LAB[2])])
+} else cat("no wildfire_without_flagged_days.csv: Figure 5c drawn without the open markers\n")
+wf[, days := factor(days, DAYS_LAB)]
+p5c <- ggplot(wf, aes(estimate, area, colour = season, shape = days, group = interaction(days, season))) + geom_vline(xintercept = 0, colour = AXIS, linewidth = 0.4) +
+  geom_pointrange(aes(xmin = ci_lwr, xmax = ci_upr), position = position_dodge(width = 0.7), size = 0.35, linewidth = 0.6, fill = "white") +
+  scale_colour_manual(values = c("Fire season (Jun\u2013Oct)" = "#f47230", "Rest of year" = "#257de0")) +
+  scale_shape_manual(values = setNames(c(16, 21), DAYS_LAB), guide = if (file.exists(wf_file)) guide_legend(order = 2) else "none") +
+  labs(x = "Change in |A\u2212B| (\u00b5g/m\u00b3)", y = NULL, colour = NULL, shape = NULL) + theme_pa() +
+  theme(legend.position = "bottom", legend.box = "vertical", legend.spacing.y = unit(1, "pt"), legend.text = element_text(size = 7, colour = INK), panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = INK, size = 7),
         legend.margin = margin(0, 0, 0, 0), legend.key.height = unit(8, "pt"))
-rc <- rd("recovery_by_region.csv"); rc[, `:=`(group = factor(region, rev(c("CONUS", "India", "SouthAmerica", "Africa"))), pct = 100 * n_recovered / n_persistent)]
-p5d <- ggplot(rc, aes(pct, group, fill = group)) + geom_col(width = 0.55) +
-  geom_text(aes(label = sprintf("%.0f%%  (%s of %s)", pct, fmt_n(n_recovered), fmt_n(n_persistent))), hjust = 0, nudge_x = 1.5, size = 2.4, colour = INK) +
-  scale_fill_manual(values = REG_COL) + scale_y_discrete(labels = REG_LAB) + scale_x_continuous(limits = c(0, 135), breaks = c(0, 25, 50, 75, 100), expand = expansion(mult = c(0, 0))) +
-  labs(title = "Most persistent degradation episodes end in recovery", subtitle = "Share of persistently degraded sensors that later recovered", x = "Recovered (%)", y = NULL) +
-  theme_pa() + theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = INK, size = 7))
+# what became of the persistently degraded sensors: three outcomes per region, from 08_persistent_degradation.R
+OUTC <- c(n_recovered = "Recovered", n_intermittent = "Intermittently degraded", n_stringent_permanent = "Permanently degraded")
+rc <- melt(rd("recovery_by_region.csv")[region != "Global"], id.vars = c("region", "n_persistent"), measure.vars = names(OUTC), variable.name = "outcome", value.name = "n", variable.factor = FALSE)
+rc[, `:=`(group = factor(region, rev(c("CONUS", "India", "SouthAmerica", "Africa"))), outcome = factor(OUTC[outcome], OUTC), pct = 100 * n / n_persistent)]
+setorder(rc, group, outcome); rc[, mid := cumsum(pct) - pct / 2, by = group]
+# counts: recovered to the left of the bar (the share is too small to hold a label), the other two inside
+p5d <- ggplot(rc, aes(pct, group, fill = outcome)) + geom_col(width = 0.55, position = position_stack(reverse = TRUE)) +
+  geom_text(data = rc[outcome == OUTC[1]], aes(x = -1.5, label = fmt_n(n)), hjust = 1, size = 2.4, colour = "#00886d", fontface = "bold") +
+  geom_text(data = rc[outcome == OUTC[2] & n > 0], aes(x = mid, label = fmt_n(n)), size = 2.4, colour = INK) +
+  geom_text(data = rc[outcome == OUTC[3] & n > 0], aes(x = mid, label = fmt_n(n)), size = 2.4, colour = "white") +
+  scale_fill_manual(values = setNames(c("#00b894", "#d0d0d0", "#555555"), OUTC)) + scale_y_discrete(labels = REG_LAB) +
+  scale_x_continuous(limits = c(-8, 101), breaks = c(0, 25, 50, 75, 100), expand = expansion(mult = c(0, 0))) +
+  labs(x = "Persistently degraded sensors (%)", y = NULL, fill = NULL) + theme_pa() +
+  guides(fill = guide_legend(nrow = 2)) +
+  theme(legend.position = "bottom", legend.text = element_text(size = 6.5, colour = INK), legend.key.size = unit(7, "pt"), legend.margin = margin(0, 0, 0, 0),
+        panel.grid.major.y = element_blank(), axis.text.y = element_text(colour = INK, size = 7))
 fig5 <- ((p5a | p5b) / (p5c | p5d)) + plot_layout(heights = c(1.25, 1)) + plot_annotation(tag_levels = "a")
 save_fig(fig5, "Figure5_highpm_recovery", h = 5.8)
 cat("Figures written to", OUT, "\n")

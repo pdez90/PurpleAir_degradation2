@@ -138,15 +138,34 @@ if (!is.null(x)) {
 }
 x <- rd("pa_epa_age_stress_tests","all_B_bias_by_age_clustered_ci.csv")
 if (!is.null(x)) {
-  chk("EPA-correction bias, age 0-1 (S11)", x[age_bin=="0-1" & grepl("EPA national", calibration), estimate], B(NA, 0.0061), 0.02)
-  chk("EPA-correction bias, age 5+ (S11)",  x[age_bin=="5+"  & grepl("EPA national", calibration), estimate], B(NA, -1.0410), 0.02)
-  chk("Sensors with EPA pairs at age 5+",   x[age_bin=="5+"  & grepl("EPA national", calibration), n_sensors], B(NA, 68), 0)
+  chk("EPA-correction bias, age 0-1 (S11)", x[age_bin=="0-1" & grepl("^EPA correction", calibration), estimate], B(NA, 0.0061), 0.02)  # US-wide EPA equation (Eq. 3 of the paper), Dec 2026
+  chk("EPA-correction bias, age 5+ (S11)",  x[age_bin=="5+"  & grepl("^EPA correction", calibration), estimate], B(NA, -1.0410), 0.02)
+  chk("Sensors with EPA pairs at age 5+",   x[age_bin=="5+"  & grepl("^EPA correction", calibration), n_sensors], B(NA, 68), 0)
+}
+x <- rd("pa_epa_age_stress_tests","all_C_leave_one_out_5plus.csv")
+if (!is.null(x)) {
+  chk("EPA-correction bias 5+, omitting largest monitor (S11)", x[unit=="monitor" & grepl("^EPA correction", calibration), loo_max], B(NA, -0.6575), 0.02)
+  chk("EPA-correction bias 5+, leave-one-sensor-out min (S11)", x[unit=="sensor" & grepl("^EPA correction", calibration), loo_min], B(NA, -1.2610), 0.02)
 }
 x <- rd("exposure_window_sensitivity","exposure_bands_next7day.csv")
 if (!is.null(x)) {
   chk("Next-7-day |A-B|, no prior exposure (S12)", x[group=="All regions" & band=="None", mean_abs], B(NA, 1.6221), 0.01)
   chk("Next-7-day |A-B|, >1,000 ug/m3-days (S12)", x[group=="All regions" & band=="More than 1,000", mean_abs], B(NA, 20.875), 0.1)
   chk("Same, within-sensor difference (S12)",      x[group=="All regions" & band=="More than 1,000", diff_abs], B(NA, 18.709), 0.1)
+}
+
+x <- rd("permanent_degradation_hourly_stringent","recovery_summary_by_region_global_region.csv")
+if (!is.null(x) && all(c("n_intermittent", "n_stringent_permanent") %in% names(x))) {   # columns written since the Dec 2026 correction
+  chk("Persistently degraded sensors that recovered (S10)",    x[region=="Global", n_recovered], B(NA, 16), 0)
+  chk("Persistently degraded, intermittent (S10)",             x[region=="Global", n_intermittent], B(NA, 897), 0)
+  chk("Persistently degraded, permanent (S10)",                x[region=="Global", n_stringent_permanent], B(NA, 186), 0)
+} else chk("Recovery outcomes, three classes (S10)", NULL, 16)
+x <- rd("high_pm_future_degradation_combined","word_ready_tables","Table_S19_global_high_pm_associations.csv")
+if (!is.null(x)) {
+  jv <- function(expo) x[Outcome=="Future |A-B|" & `Exposure model`=="Joint cumulative + spike" & `Exposure metric`==expo &
+                         grepl(">35", Threshold) & `Prior window`=="28-day", as.numeric(sub(" .*", "", `Estimate (95% CI)`))]
+  chk("Joint model |A-B|, total exposure, >35, 28 d, no offset (S9)", jv("Cumulative burden"), B(NA, 0.340), 0.002)
+  chk("Joint model |A-B|, spike, >35, 28 d, no offset (S9)",          jv("Sharp spike"), B(NA, 0.056), 0.002)
 }
 
 cat("\n=== HIGH-PM TABLE ROW COUNTS (S19-S23) ===\n")
