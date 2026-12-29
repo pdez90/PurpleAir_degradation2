@@ -28,7 +28,7 @@
 #   Rscript sensitivity/S15_flag_threshold_sweep.R [ROOT]
 # ============================================================
 suppressPackageStartupMessages({ library(data.table); library(ggplot2); library(ggrepel) })
-source("/Users/priyanka/Downloads/PurpleAir_EPA/repo_clean/epa_correction.R")  # [full EPA correction, Dec 2026]
+source("epa_correction.R")  # [full EPA correction, Dec 2026]
 args <- commandArgs(trailingOnly = TRUE)
 ROOT <- if (length(args) >= 1) args[1] else Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")
 join_rdata <- file.path(ROOT, "pa_epa_100m_join", "pa_epa_joined_within_100m_2018_2025.RData")

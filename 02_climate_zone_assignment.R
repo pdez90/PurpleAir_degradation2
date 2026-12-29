@@ -40,12 +40,12 @@ suppressPackageStartupMessages({
 # ------------------------------------------------------------
 # 0) PATHS
 # ------------------------------------------------------------
-tif_path    <- "/Users/priyanka/Downloads/PA_EPA/koppen_geiger_tif/1991_2020/koppen_geiger_0p00833333.tif"
-legend_path <- "/Users/priyanka/Downloads/PA_EPA/koppen_geiger_tif/legend.txt"
+tif_path    <- paste0(Sys.getenv("PA_REFERENCE_ROOT", "/Users/priyanka/Downloads/PA_EPA"), "/koppen_geiger_tif/1991_2020/koppen_geiger_0p00833333.tif")
+legend_path <- paste0(Sys.getenv("PA_REFERENCE_ROOT", "/Users/priyanka/Downloads/PA_EPA"), "/koppen_geiger_tif/legend.txt")
 
-out_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
-out_station_month_csv <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_month_koppen.csv"
-out_transition_csv    <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+out_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_koppen_timevarying.RData")
+out_station_month_csv <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_month_koppen.csv")
+out_transition_csv    <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 
 # ------------------------------------------------------------
 # 1) HELPERS
@@ -66,7 +66,7 @@ say <- function(...) cat(sprintf(...), "\n")
 # ------------------------------------------------------------
 # 2) LOAD outdoor_final
 # ------------------------------------------------------------
-load("/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData")
+load(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData"))
 outdoor <- outdoor_final
 rm(outdoor_final)
 gc()
@@ -354,7 +354,7 @@ library(lubridate)
 say <- function(...) cat(sprintf(...), "\n")
 
 station_koppen_change <- fread(
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 )
 
 # ensure types
@@ -364,8 +364,8 @@ station_koppen_change[, station := as.character(station)]
 #     Excludes stations that changed Köppen zone over time
 # ------------------------------------------------------------
 
-out_climate_summary_csv <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_climate_zone_summary_single_zone_only.csv"
-out_climate_summary_wide_csv <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_climate_zone_summary_single_zone_only_wide.csv"
+out_climate_summary_csv <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_climate_zone_summary_single_zone_only.csv")
+out_climate_summary_wide_csv <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_climate_zone_summary_single_zone_only_wide.csv")
 
 # identify stations that stayed in a single Köppen zone
 station_koppen_single <- station_koppen_change[
@@ -673,7 +673,7 @@ p_climate_combined <- p_global / p_region +
 # ------------------------------------------------------------
 # 12D) SAVE
 # ------------------------------------------------------------
-out_fig_climate <- "/Users/priyanka/Downloads/PurpleAir_EPA/fig_climate_zone_distribution.png"
+out_fig_climate <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/fig_climate_zone_distribution.png")
 
 ggsave(
   out_fig_climate,
@@ -734,9 +734,9 @@ koppen_colors <- c(
 # ------------------------------------------------------------
 # 0) PATHS
 # ------------------------------------------------------------
-tif_path <- "/Users/priyanka/Downloads/PA_EPA/koppen_geiger_tif/1991_2020/koppen_geiger_0p00833333.tif"
-legend_path <- "/Users/priyanka/Downloads/PA_EPA/koppen_geiger_tif/legend.txt"
-out_png <- "/Users/priyanka/Downloads/PurpleAir_EPA/fig_climate_zones_study_regions.png"
+tif_path <- paste0(Sys.getenv("PA_REFERENCE_ROOT", "/Users/priyanka/Downloads/PA_EPA"), "/koppen_geiger_tif/1991_2020/koppen_geiger_0p00833333.tif")
+legend_path <- paste0(Sys.getenv("PA_REFERENCE_ROOT", "/Users/priyanka/Downloads/PA_EPA"), "/koppen_geiger_tif/legend.txt")
+out_png <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/fig_climate_zones_study_regions.png")
 
 # ------------------------------------------------------------
 # 1) HELPERS
@@ -970,8 +970,8 @@ say("%s", out_png)
 # ------------------------------------------------------------
 # 9) OPTIONAL: SAVE THE TWO FIGURES SEPARATELY
 # ------------------------------------------------------------
-out_png_overview <- "/Users/priyanka/Downloads/PurpleAir_EPA/fig_climate_zones_overview.png"
-out_png_regions  <- "/Users/priyanka/Downloads/PurpleAir_EPA/fig_climate_zones_regions.png"
+out_png_overview <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/fig_climate_zones_overview.png")
+out_png_regions  <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/fig_climate_zones_regions.png")
 
 ggsave(
   filename = out_png_overview,

@@ -49,8 +49,8 @@ suppressPackageStartupMessages({
 # 0) PATHS / SETTINGS (match main pipeline)
 # ------------------------------------------------------------
 
-global_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-outdir <- "/Users/priyanka/Downloads/PurpleAir_EPA/age_period_cohort"
+global_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+outdir <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/age_period_cohort")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
 bin_w <- 24L
@@ -72,6 +72,8 @@ say <- function(...) {
 # 1) LOAD + BUILD HOURLY DT WITH AGE *AND* CALENDAR VARS
 # ------------------------------------------------------------
 
+
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
 
 load_outdoor_object <- function(infile) {
   # outdoor_final.RData must already exist and must be the paper's exact
@@ -171,12 +173,25 @@ sens_bin <- dt[, .(
   mean_abs_s = mean(absdiff_cf1, na.rm = TRUE),
   mean_bias_s = mean(bias_cf1, na.rm = TRUE),
   mean_pct_s = mean(pctdiff_cf1, na.rm = TRUE),
+  n_pct = sum(is.finite(pctdiff_cf1)),
   mean_md_s = if (has_geos) mean(md_cf1, na.rm = TRUE) else NA_real_,
   cal_time = mean(cal_time),
   cal_month = as.integer(round(mean(cal_month)))
 ), by = .(station, region, deploy_year, cal_year, op_bin, op_years)]
 
+# hours with one failed channel count as flagged and in relative divergence (fault_hours.R)
+first <- dt[, .(first_ts = first_ts[1L]), by = .(station, region, deploy_year)]
 rm(dt); gc()
+fr <- fault_rows(first)
+fr[, op_bin := floor(op_hours / bin_w) * bin_w]
+fr[, `:=`(op_years = op_bin / (365.25 * 24), cal_year = year(ts))]
+keys <- c("station", "region", "deploy_year", "cal_year", "op_bin", "op_years")
+fr_time <- fr[, .(f_time = mean(as.numeric(difftime(ts, as.POSIXct("2018-01-01", tz = "UTC"), units = "days")) / 365.25),
+                  f_month = as.integer(round(mean(month(ts))))), by = keys]
+sens_bin <- add_fault_counts(sens_bin, fr, keys, rel = "mean_pct_s", n_rel = "n_pct")
+# days with only failed-channel hours take their calendar time from those hours
+sens_bin[fr_time, on = keys, `:=`(cal_time = fcoalesce(cal_time, i.f_time), cal_month = fcoalesce(cal_month, i.f_month))]
+rm(fr, fr_time, first); gc()
 
 # ------------------------------------------------------------
 # 3) HELPERS: cluster-robust fits (mirror main pipeline)
@@ -194,12 +209,16 @@ grab <- function(ct, term) {
     if (length(p_col)) ct[term, p_col[1]] else NA_real_)
 }
 
+# weight: valid hours, plus failed-channel hours for relative divergence
+wvar_for <- function(yvar) if (yvar == "mean_pct_s") "n_tot" else "n_obs"
+
 fit_lm_row <- function(dd, yvar, rhs, spec, outcome, group) {
-  dd <- dd[is.finite(get(yvar)) & is.finite(op_years) & n_obs > 0]
+  dd <- copy(dd)[, w := get(wvar_for(yvar))]
+  dd <- dd[is.finite(get(yvar)) & is.finite(op_years) & w > 0]
   if (nrow(dd) < min_rows_for_trend || uniqueN(dd$station) < min_stations_group)
     return(data.table())
   fit <- tryCatch(
-    lm(as.formula(paste0(yvar, " ~ ", rhs)), data = dd, weights = n_obs),
+    lm(as.formula(paste0(yvar, " ~ ", rhs)), data = dd, weights = w),
     error = function(e) NULL)
   if (is.null(fit)) return(data.table())
   ct <- tryCatch(cluster_ct(fit, dd), error = function(e) NULL)
@@ -216,11 +235,11 @@ fit_lm_row <- function(dd, yvar, rhs, spec, outcome, group) {
 }
 
 fit_flag_row <- function(dd, rhs, spec, group) {
-  dd <- dd[is.finite(op_years) & n_obs > 0 & n_flagged >= 0 & n_flagged <= n_obs]
+  dd <- dd[is.finite(op_years) & n_tot > 0 & n_flagged >= 0 & n_flagged <= n_tot]
   if (nrow(dd) < min_rows_for_trend || uniqueN(dd$station) < min_stations_group)
     return(data.table())
   fit <- tryCatch(
-    glm(as.formula(paste0("cbind(n_flagged, n_obs - n_flagged) ~ ", rhs)),
+    glm(as.formula(paste0("cbind(n_flagged, n_tot - n_flagged) ~ ", rhs)),
         data = dd, family = quasibinomial()),
     error = function(e) NULL)
   if (is.null(fit)) return(data.table())
@@ -286,9 +305,10 @@ say("Analysis C: deployment-cohort specifications")
 
 # 6a) age slope net of cohort fixed effects (assumes no period effect)
 fe_fit <- function(dd, yvar) {
+  dd <- dd[is.finite(get(yvar))]
   m <- tryCatch(
     feols(as.formula(paste0("`", yvar, "` ~ op_years | deploy_year")),
-          data = dd, weights = ~n_obs, cluster = ~station),
+          data = dd, weights = dd[[wvar_for(yvar)]], cluster = ~station),
     error = function(e) NULL)
   if (is.null(m)) return(data.table())
   ct <- coeftable(m)

@@ -50,7 +50,7 @@
 #      - movement summary
 # ============================================================
 
-load("/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData")
+load(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData"))
 outdoor <- outdoor_final
 rm(outdoor_final)
 gc()
@@ -521,7 +521,7 @@ p_anim <- ggplot() +
   transition_time(ym) +
   ease_aes("linear")
 
-out_mp4 <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_moves_monthly.mp4"
+out_mp4 <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_moves_monthly.mp4")
 
 animate(
   p_anim,
@@ -566,7 +566,7 @@ p_move <- ggplot() +
   )
 
 ggsave(
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_movement_status_map.png",
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_movement_status_map.png"),
   p_move, width = 12, height = 6.5, dpi = 300
 )
 
@@ -599,7 +599,7 @@ p_months <- ggplot() +
   )
 
 ggsave(
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_months_active_map.png",
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_months_active_map.png"),
   p_months, width = 12, height = 6.5, dpi = 300
 )
 
@@ -632,7 +632,7 @@ p_density <- ggplot() +
   )
 
 ggsave(
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_density_map.png",
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_density_map.png"),
   p_density, width = 12, height = 6.5, dpi = 300
 )
 
@@ -662,7 +662,7 @@ p_density_region <- ggplot() +
   )
 
 ggsave(
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_density_map_by_region.png",
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_density_map_by_region.png"),
   p_density_region, width = 14, height = 8, dpi = 300
 )
 
@@ -683,7 +683,7 @@ p_hist_months <- ggplot(station_move, aes(x = n_months)) +
   )
 
 ggsave(
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_months_active_histogram.png",
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_months_active_histogram.png"),
   p_hist_months, width = 9, height = 5.5, dpi = 300
 )
 
@@ -702,7 +702,7 @@ p_hist_months_region <- ggplot(station_move, aes(x = n_months)) +
   )
 
 ggsave(
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_months_active_histogram_by_region.png",
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_months_active_histogram_by_region.png"),
   p_hist_months_region, width = 13, height = 8, dpi = 300
 )
 
@@ -744,7 +744,7 @@ if (nrow(shift_positive_dt) > 0) {
     )
 
   ggsave(
-    "/Users/priyanka/Downloads/PurpleAir_EPA/station_movement_distance_histogram.png",
+    paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_movement_distance_histogram.png"),
     p_hist_shift, width = 10, height = 6, dpi = 300
   )
 }
@@ -847,7 +847,7 @@ p_deploy_combined <- (
 ) + plot_layout(guides = "collect", heights = c(1, 1))
 
 ggsave(
-  "/Users/priyanka/Downloads/PurpleAir_EPA/deployment_longevity_combined.png",
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/deployment_longevity_combined.png"),
   p_deploy_combined,
   width = 9,
   height = 10,
@@ -856,12 +856,12 @@ ggsave(
 
 # optional separate files too
 ggsave(
-  "/Users/priyanka/Downloads/PurpleAir_EPA/deployment_longevity_by_region.png",
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/deployment_longevity_by_region.png"),
   p_deploy_region_counts, width = 9, height = 5.5, dpi = 300
 )
 
 ggsave(
-  "/Users/priyanka/Downloads/PurpleAir_EPA/deployment_longevity_by_region_proportion.png",
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/deployment_longevity_by_region_proportion.png"),
   p_deploy_region_prop, width = 9, height = 5.5, dpi = 300
 )
 
@@ -898,7 +898,7 @@ if (any(!is.na(station_deploy$unit_name))) {
 
   fwrite(
     deployment_unit_wide,
-    "/Users/priyanka/Downloads/PurpleAir_EPA/deployment_longevity_by_region_unit.csv"
+    paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/deployment_longevity_by_region_unit.csv")
   )
 
   exemplar_units <- deployment_unit_wide[, .SD[1], by = region]
@@ -922,7 +922,7 @@ if (any(!is.na(station_deploy$unit_name))) {
 
   fwrite(
     exemplar_pm_summary,
-    "/Users/priyanka/Downloads/PurpleAir_EPA/exemplar_unit_pm_summary_by_longevity.csv"
+    paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/exemplar_unit_pm_summary_by_longevity.csv")
   )
 
   if (any(!is.na(station_deploy$urban_rural))) {
@@ -945,7 +945,7 @@ if (any(!is.na(station_deploy$unit_name))) {
 
     fwrite(
       exemplar_urban_pm,
-      "/Users/priyanka/Downloads/PurpleAir_EPA/exemplar_unit_pm_summary_by_urban_rural.csv"
+      paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/exemplar_unit_pm_summary_by_urban_rural.csv")
     )
   }
 }
@@ -955,47 +955,47 @@ if (any(!is.na(station_deploy$unit_name))) {
 # ------------------------------------------------------------
 fwrite(
   station_move[order(-moved_any, -max_shift_km_approx)],
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_movement_summary.csv"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_movement_summary.csv")
 )
 
 fwrite(
   station_points_latest[order(-n_months)],
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_latest_locations_with_months.csv"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_latest_locations_with_months.csv")
 )
 
 fwrite(
   months_summary_global,
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_months_active_summary_global.csv"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_months_active_summary_global.csv")
 )
 
 fwrite(
   months_summary_region,
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_months_active_summary_by_region.csv"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_months_active_summary_by_region.csv")
 )
 
 fwrite(
   movement_summary_overall,
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_movement_summary_global.csv"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_movement_summary_global.csv")
 )
 
 fwrite(
   movement_summary_region,
-  "/Users/priyanka/Downloads/PurpleAir_EPA/station_movement_summary_by_region.csv"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_movement_summary_by_region.csv")
 )
 
 fwrite(
   deployment_global,
-  "/Users/priyanka/Downloads/PurpleAir_EPA/deployment_longevity_global.csv"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/deployment_longevity_global.csv")
 )
 
 fwrite(
   deployment_region,
-  "/Users/priyanka/Downloads/PurpleAir_EPA/deployment_longevity_by_region.csv"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/deployment_longevity_by_region.csv")
 )
 
 fwrite(
   region_summary_table,
-  "/Users/priyanka/Downloads/PurpleAir_EPA/region_sensor_lifetime_movement_summary.csv"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/region_sensor_lifetime_movement_summary.csv")
 )
 
 # ------------------------------------------------------------
@@ -1039,7 +1039,7 @@ local({ big <- Filter(function(n) object.size(get(n, envir = globalenv())) > 2e9
 
 library(data.table)
 
-OUTDIR <- "/Users/priyanka/Downloads/PurpleAir_EPA"
+OUTDIR <- Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")
 dir.create(file.path(OUTDIR, "tables"), showWarnings = FALSE, recursive = TRUE)
 
 # ----------------------------
@@ -1382,11 +1382,11 @@ suppressPackageStartupMessages({
 # 0) PATHS / SETTINGS
 # ------------------------------------------------------------
 
-GLOBAL_REGION_INFILE <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-CLIMATE_INFILE <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
-KOPPEN_CHANGE_FILE <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+GLOBAL_REGION_INFILE <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+CLIMATE_INFILE <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_koppen_timevarying.RData")
+KOPPEN_CHANGE_FILE <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 
-OUTDIR <- "/Users/priyanka/Downloads/PurpleAir_EPA/full_data_summary_figures_split_inputs"
+OUTDIR <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/full_data_summary_figures_split_inputs")
 dir.create(OUTDIR, showWarnings = FALSE, recursive = TRUE)
 
 USE_SINGLE_ZONE_ONLY_FOR_CLIMATE <- TRUE
@@ -2295,11 +2295,11 @@ suppressPackageStartupMessages({
 # 0) PATHS / SETTINGS
 # ------------------------------------------------------------
 
-GLOBAL_REGION_INFILE <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-CLIMATE_INFILE <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
-KOPPEN_CHANGE_FILE <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+GLOBAL_REGION_INFILE <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+CLIMATE_INFILE <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_koppen_timevarying.RData")
+KOPPEN_CHANGE_FILE <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 
-OUTDIR <- "/Users/priyanka/Downloads/PurpleAir_EPA/agreement_residual_figures_no_pm_lumping"
+OUTDIR <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/agreement_residual_figures_no_pm_lumping")
 dir.create(OUTDIR, showWarnings = FALSE, recursive = TRUE)
 
 USE_SINGLE_ZONE_ONLY_FOR_CLIMATE <- TRUE
@@ -2976,12 +2976,12 @@ suppressPackageStartupMessages({
 # 0) PATHS
 # ------------------------------------------------------------
 
-global_rdata  <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-climate_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
+global_rdata  <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+climate_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_koppen_timevarying.RData")
 
-CHANGE_FILE <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+CHANGE_FILE <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 
-OUTDIR <- "/Users/priyanka/Downloads/PurpleAir_EPA/sensor_distribution_timeline_figures"
+OUTDIR <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/sensor_distribution_timeline_figures")
 dir.create(OUTDIR, showWarnings = FALSE, recursive = TRUE)
 
 # Metric 3 threshold file, if already created by earlier code.

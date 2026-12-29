@@ -28,10 +28,10 @@
 # ============================================================
 
 suppressPackageStartupMessages({ library(data.table); library(ggplot2) })
-source("/Users/priyanka/Downloads/PurpleAir_EPA/repo_clean/epa_correction.R")  # US-wide EPA equation, Eq. 3 of the paper (Dec 2026)
+source("epa_correction.R")  # US-wide EPA equation, Eq. 3 of the paper (Dec 2026)
 
 args <- commandArgs(trailingOnly = TRUE)
-ROOT <- "/Users/priyanka/Downloads/PurpleAir_EPA"
+ROOT <- Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")
 join_rdata <- if (length(args) >= 1) args[1] else file.path(ROOT, "pa_epa_100m_join", "pa_epa_joined_within_100m_2018_2025.RData")
 outdir <- if (length(args) >= 2) args[2] else file.path(ROOT, "pa_epa_age_stress_tests")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)

@@ -34,6 +34,8 @@ say <- function(...) cat(sprintf("[%s] ", format(Sys.time(), "%H:%M:%S")), paste
 EARLY_DAYS <- 90; EARLY_MIN_HOURS <- 240L; BIN_H <- 24L
 MIN_ROWS <- 20L; MIN_SENSORS <- 10L
 
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
+
 say("Loading: ", infile)
 e <- new.env(parent = emptyenv()); load(infile, envir = e)
 obj <- intersect(c("outdoor", "outdoor_final"), ls(e))[1]
@@ -51,6 +53,7 @@ dt <- dt[!is.na(station) & !is.na(region) & !is.na(ts) & is.finite(a) & is.finit
 setorder(dt, station, ts)
 dt[, op_hours := as.numeric(difftime(ts, ts[1L], units = "hours")), by = station]
 dt[, op_bin := floor(op_hours / BIN_H) * BIN_H]
+first <- dt[, .(first_ts = min(ts)), by = .(station, region)]
 dt[, `:=`(absd = abs(a - b), rel = fifelse(a + b > 0, 2 * abs(a - b) / (a + b), NA_real_))]
 dt[, c("a", "b", "ts") := NULL]; invisible(gc())
 say("Hours: ", format(nrow(dt), big.mark = ","), " | sensors: ", uniqueN(dt$station))
@@ -88,6 +91,18 @@ sb <- dt[, .(n_obs = .N,
              and_1.0        = nz(absd > 5 & rel > 1.0)),
          by = .(station, region, op_bin)]
 rm(dt); invisible(gc())
+# hours with one failed channel pass every rule (|A-B| >= 1,000 and relative divergence >= 1), so
+# they count as flagged under all of them (fault_hours.R)
+fr <- fault_rows(first)
+fr[, op_bin := floor(op_hours / BIN_H) * BIN_H]
+keys <- c("station", "region", "op_bin")
+sb <- add_fault_counts(sb, fr, keys, flagged = "epa_hourly")
+fe <- fr[op_hours > EARLY_DAYS * 24, .(fe = .N), by = keys]
+for (r in setdiff(names(RULES), c("epa_hourly", "sensor85_early"))) set(sb, NULL, r, fcoalesce(sb[[r]], 0L) + sb$n_fault)
+sb[, fe := 0L][fe, fe := i.fe, on = keys]
+sb[, `:=`(n_obs_after_early = fcoalesce(n_obs_after_early, 0L) + fe, sensor85_early = fcoalesce(sensor85_early, 0L) + fe)]
+sb[, n_obs := n_tot][, c("n_tot", "n_fault", "fe") := NULL]
+rm(fr, fe, first); invisible(gc())
 sb[, op_years := op_bin / (365.25 * 24)]
 say("Station-day bins: ", format(nrow(sb), big.mark = ","))
 

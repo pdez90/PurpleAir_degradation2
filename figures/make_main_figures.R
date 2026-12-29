@@ -2,7 +2,7 @@
 # make_main_figures.R
 #
 # Draws the five main-text figures from the aggregated tables in
-# <ROOT>/figure_inputs/ (written by figures/prepare_figure_inputs.py).
+# <ROOT>/figure_inputs/ (written by figures/prepare_figure_inputs.R).
 # Reads no sensor-level data.
 #
 #   Rscript figures/make_main_figures.R [input_dir] [output_dir]
@@ -20,8 +20,8 @@ suppressPackageStartupMessages({ library(data.table); library(ggplot2); library(
 invisible(Sys.setlocale("LC_CTYPE", "en_US.UTF-8"))  # render \u00b5, \u00b1, \u2212, \u2013 when Rscript starts in the C locale
 
 args <- commandArgs(trailingOnly = TRUE)
-IN  <- if (length(args) >= 1) args[1] else "/Users/priyanka/Downloads/PurpleAir_EPA/figure_inputs"
-OUT <- if (length(args) >= 2) args[2] else "/Users/priyanka/Downloads/PurpleAir_EPA/main_figures"
+IN  <- if (length(args) >= 1) args[1] else paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/figure_inputs")
+OUT <- if (length(args) >= 2) args[2] else paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/main_figures")
 dir.create(OUT, showWarnings = FALSE, recursive = TRUE)
 rd <- function(f) fread(file.path(IN, f), encoding = "UTF-8")
 

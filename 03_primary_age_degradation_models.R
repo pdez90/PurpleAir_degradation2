@@ -35,15 +35,17 @@ suppressPackageStartupMessages({
   library(patchwork)
 })
 
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
+
 # ------------------------------------------------------------
 # 1) PATHS / SETTINGS
 # ------------------------------------------------------------
 
-global_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-climate_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
-in_transition_csv <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+global_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+climate_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_koppen_timevarying.RData")
+in_transition_csv <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 
-outdir <- "/Users/priyanka/Downloads/PurpleAir_EPA/cf1_degradation_split_inputs"
+outdir <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/cf1_degradation_split_inputs")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
 bin_w <- 24L
@@ -228,16 +230,26 @@ make_cf_dt <- function(infile, require_koppen = FALSE, restrict_single_zone = FA
 make_sens_bin <- function(dt, by_extra = character()) {
 
   by_vars <- c("station", "region", by_extra, "op_bin", "op_years")
+  id_vars <- c("station", "region", by_extra)
 
-  dt[, .(
+  # hours with one failed channel count as flagged and in relative divergence (fault_hours.R)
+  first <- dt[, .(first_ts = first_ts[1L]), by = id_vars]
+  fr <- fault_rows(first)
+  fr[, op_bin := floor(op_hours / bin_w) * bin_w]
+  fr[, op_years := op_bin / (365.25 * 24)]
+
+  sb <- dt[, .(
     n_obs = .N,
     n_flagged = sum(flagged_cf1, na.rm = TRUE),
     mean_a_s = mean(cf1_a, na.rm = TRUE),
     mean_b_s = mean(cf1_b, na.rm = TRUE),
     mean_abs_s = mean(absdiff_cf1, na.rm = TRUE),
     mean_bias_s = mean(bias_cf1, na.rm = TRUE),
-    mean_pct_s = mean(pctdiff_cf1, na.rm = TRUE)
+    mean_pct_s = mean(pctdiff_cf1, na.rm = TRUE),
+    n_pct = sum(is.finite(pctdiff_cf1))
   ), by = by_vars]
+
+  add_fault_counts(sb, fr, by_vars, rel = "mean_pct_s", n_rel = "n_pct")
 }
 
 say("Building global/region dataset from outdoor_final.RData")
@@ -372,12 +384,14 @@ get_cluster_test <- function(fit, dd) {
   lmtest::coeftest(fit, vcov. = vc)
 }
 
-tidy_lm_trend <- function(dd, yvar, group_name, outcome_label) {
+tidy_lm_trend <- function(dd, yvar, group_name, outcome_label, wvar = "n_obs") {
+  # wvar: n_obs = valid hours; n_tot = valid plus failed-channel hours (relative divergence)
+  dd <- copy(dd)[, w := get(wvar)]
   dd <- dd[
     is.finite(get(yvar)) &
       is.finite(op_years) &
-      is.finite(n_obs) &
-      n_obs > 0 &
+      is.finite(w) &
+      w > 0 &
       !is.na(station)
   ]
 
@@ -389,7 +403,7 @@ tidy_lm_trend <- function(dd, yvar, group_name, outcome_label) {
     lm(
       as.formula(paste0(yvar, " ~ op_years")),
       data = dd,
-      weights = n_obs
+      weights = w
     ),
     error = function(e) NULL
   )
@@ -428,10 +442,10 @@ tidy_flag_trend <- function(dd, group_name) {
   dd <- dd[
     is.finite(op_years) &
       is.finite(n_flagged) &
-      is.finite(n_obs) &
-      n_obs > 0 &
+      is.finite(n_tot) &
+      n_tot > 0 &
       n_flagged >= 0 &
-      n_flagged <= n_obs &
+      n_flagged <= n_tot &
       !is.na(station)
   ]
 
@@ -441,7 +455,7 @@ tidy_flag_trend <- function(dd, group_name) {
 
   fit <- tryCatch(
     glm(
-      cbind(n_flagged, n_obs - n_flagged) ~ op_years,
+      cbind(n_flagged, n_tot - n_flagged) ~ op_years,
       data = dd,
       family = quasibinomial()
     ),
@@ -484,7 +498,7 @@ run_trend_set <- function(dd, group_label) {
     list(
       tidy_lm_trend(dd, "mean_abs_s",  group_label, "Absolute channel divergence |A-B|"),
       tidy_lm_trend(dd, "mean_bias_s", group_label, "Signed channel bias A-B"),
-      tidy_lm_trend(dd, "mean_pct_s",  group_label, "Relative channel divergence"),
+      tidy_lm_trend(dd, "mean_pct_s",  group_label, "Relative channel divergence", wvar = "n_tot"),
       tidy_lm_trend(dd, "mean_a_s",    group_label, "Channel A concentration"),
       tidy_lm_trend(dd, "mean_b_s",    group_label, "Channel B concentration"),
       tidy_flag_trend(dd, group_label)
@@ -644,7 +658,7 @@ summarize_curve_sensor_ci <- function(sens_dt, by_vars) {
     ab <- mean_ci_sensor(mean_abs_s)
     bi <- mean_ci_sensor(mean_bias_s)
     pc <- mean_ci_sensor(mean_pct_s)
-    fl <- prop_ci_sensor(n_flagged / pmax(n_obs, 1))
+    fl <- prop_ci_sensor(n_flagged / pmax(n_tot, 1))
 
     .(
       n_sensors = as.numeric(ab["n"]),

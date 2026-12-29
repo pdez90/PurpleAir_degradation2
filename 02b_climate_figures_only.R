@@ -5,7 +5,7 @@
 # 02_climate_zone_assignment.R unchanged, from its "12) FIGURE" section to the end.
 suppressPackageStartupMessages(library(data.table))
 say <- function(...) cat(sprintf(...), "\n")
-climate_summary_all <- fread("/Users/priyanka/Downloads/PurpleAir_EPA/station_climate_zone_summary_single_zone_only.csv")
+climate_summary_all <- fread(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_climate_zone_summary_single_zone_only.csv"))
 src <- readLines("02_climate_zone_assignment.R", warn = FALSE)
 start <- grep("^# 12\\) FIGURE: CLIMATE ZONE DISTRIBUTION", src)[1]
 stopifnot(is.finite(start))

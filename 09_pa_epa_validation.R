@@ -38,10 +38,10 @@ suppressPackageStartupMessages({
 # 0) PATHS
 # ------------------------------------------------------------
 
-pa_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-aqs_dir  <- "/Users/priyanka/Downloads/PA_EPA/AQS"
+pa_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+aqs_dir  <- paste0(Sys.getenv("PA_REFERENCE_ROOT", "/Users/priyanka/Downloads/PA_EPA"), "/AQS")
 
-outdir <- "/Users/priyanka/Downloads/PurpleAir_EPA/pa_epa_100m_join"
+outdir <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/pa_epa_100m_join")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
 aqs_monitor_file <- file.path(aqs_dir, "aqs_monitors.csv")
@@ -716,13 +716,13 @@ suppressPackageStartupMessages({
 # 0) PATHS
 # ------------------------------------------------------------
 
-global_rdata  <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-climate_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
+global_rdata  <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+climate_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_koppen_timevarying.RData")
 
-join_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/pa_epa_100m_join/pa_epa_joined_within_100m_2018_2025.RData"
-transition_csv <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+join_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/pa_epa_100m_join/pa_epa_joined_within_100m_2018_2025.RData")
+transition_csv <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 
-outdir <- "/Users/priyanka/Downloads/PurpleAir_EPA/pa_epa_degradation_analysis_with_koppen"
+outdir <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/pa_epa_degradation_analysis_with_koppen")
 figdir <- file.path(outdir, "figures")
 tabledir <- file.path(outdir, "word_tables")
 

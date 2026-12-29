@@ -44,8 +44,8 @@ suppressPackageStartupMessages({
   library(fixest)
 })
 
-global_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-outdir <- "/Users/priyanka/Downloads/PurpleAir_EPA/ab_asymmetry"
+global_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+outdir <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/ab_asymmetry")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
 bin_w <- 24L

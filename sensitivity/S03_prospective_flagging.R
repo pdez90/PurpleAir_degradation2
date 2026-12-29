@@ -38,8 +38,8 @@ suppressPackageStartupMessages({
   library(officer)
 })
 
-global_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-outdir <- "/Users/priyanka/Downloads/PurpleAir_EPA/prospective_flag"
+global_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+outdir <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/prospective_flag")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
 bin_w <- 24L
@@ -57,6 +57,8 @@ say <- function(...) {
       paste0(..., collapse = ""), "\n")
 }
 
+
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
 
 load_outdoor_object <- function(infile) {
   # outdoor_final.RData must already exist and must be the paper's exact
@@ -145,24 +147,38 @@ dt[, flag_early := fifelse(
 # 2) AGREEMENT WITH RETROSPECTIVE FLAG
 # ------------------------------------------------------------
 
-kappa2 <- function(x, y) {
+# hours with one failed channel pass every rule below (relative divergence >= 1), so they count
+# as flagged by all three (fault_hours.R)
+first <- dt[, .(first_ts = first_ts[1L], has_early = is.finite(thr_early[1L])), by = .(station, region)]
+fr <- fault_rows(first)
+fr[, op_bin := floor(op_hours / bin_w) * bin_w]
+fr[, op_years := op_bin / (365.25 * 24)]
+fr[, early_ok := has_early & op_hours > EARLY_WINDOW_HOURS]
+
+# n_both: hours outside x and y that both rules flag
+kappa2 <- function(x, y, n_both = 0) {
   ok <- !is.na(x) & !is.na(y)
   x <- x[ok]; y <- y[ok]
-  po <- mean(x == y)
-  pe <- mean(x) * mean(y) + (1 - mean(x)) * (1 - mean(y))
-  c(agree = po, kappa = (po - pe) / (1 - pe), n = length(x))
+  n <- length(x) + n_both
+  po <- (sum(x == y) + n_both) / n
+  px <- (sum(x) + n_both) / n; py <- (sum(y) + n_both) / n
+  pe <- px * py + (1 - px) * (1 - py)
+  c(agree = po, kappa = (po - pe) / (1 - pe), n = n)
 }
 
-agr_fixed <- dt[, as.list(kappa2(flag_retro, flag_fixed))]
-agr_early <- dt[!is.na(flag_early), as.list(kappa2(flag_retro, flag_early))]
+agr_fixed <- dt[, as.list(kappa2(flag_retro, flag_fixed, nrow(fr)))]
+agr_early <- dt[!is.na(flag_early), as.list(kappa2(flag_retro, flag_early, sum(fr$early_ok)))]
 
 # sensor-level flagged-rate correlations
 sr <- dt[, .(
-  rate_retro = mean(flag_retro, na.rm = TRUE),
-  rate_fixed = mean(flag_fixed, na.rm = TRUE),
-  rate_early = mean(flag_early, na.rm = TRUE),
-  n = .N
-), by = station][n >= 1000]
+  k_retro = sum(flag_retro, na.rm = TRUE), n_retro = sum(!is.na(flag_retro)),
+  k_fixed = sum(flag_fixed, na.rm = TRUE), n_fixed = sum(!is.na(flag_fixed)),
+  k_early = sum(flag_early, na.rm = TRUE), n_early = sum(!is.na(flag_early)),
+  n_valid = .N, f = 0L, fe = 0L
+), by = station]
+sr[fr[, .(f = .N, fe = sum(early_ok)), by = station], `:=`(f = i.f, fe = i.fe), on = "station"]
+sr <- sr[, .(station, rate_retro = (k_retro + f) / (n_retro + f), rate_fixed = (k_fixed + f) / (n_fixed + f),
+             rate_early = fifelse(n_early + fe > 0, (k_early + fe) / (n_early + fe), NA_real_), n = n_valid + f)][n >= 1000]
 
 agreement <- data.table(
   variant = c("Fixed global threshold", "Early-life baseline threshold"),
@@ -194,6 +210,13 @@ sens_bin <- dt[, .(
 
 rm(dt); gc()
 
+keys <- c("station", "region", "op_bin", "op_years")
+sens_bin <- add_fault_counts(sens_bin, fr, keys, flagged = "n_fixed")
+sens_bin[, n_retro := fcoalesce(n_retro, 0L) + n_fault]
+sens_bin[, fe := 0L][fr[, .(fe = sum(early_ok)), by = keys], fe := i.fe, on = keys]
+sens_bin[, `:=`(n_early = fcoalesce(n_early, 0L) + fe, n_early_valid = fcoalesce(n_early_valid, 0L) + fe)]
+sens_bin[, fe := NULL]
+
 or_trend <- function(dd, num_col, den_col, variant, group) {
   dd <- dd[get(den_col) > 0]
   if (nrow(dd) < 20L || uniqueN(dd$station) < 10L) return(data.table())
@@ -214,8 +237,8 @@ or_trend <- function(dd, num_col, den_col, variant, group) {
 }
 
 run_group <- function(dd, group) rbindlist(list(
-  or_trend(dd, "n_retro", "n_obs", "Retrospective (paper)", group),
-  or_trend(dd, "n_fixed", "n_obs", "Fixed global", group),
+  or_trend(dd, "n_retro", "n_tot", "Retrospective (paper)", group),
+  or_trend(dd, "n_fixed", "n_tot", "Fixed global", group),
   or_trend(dd, "n_early", "n_early_valid", "Early-life baseline", group)
 ))
 

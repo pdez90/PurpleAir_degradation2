@@ -1,6 +1,6 @@
 region,persistently_degraded,recovered,intermittently_degraded,permanently_degraded,median_onset_years
-All regions,1099,16,897,186,1.6052
-CONUS,1053,15,870,168,1.6115
-Africa,13,1,5,7,1.4274
-South America,19,0,12,7,1.8471
-India,14,0,10,4,1.0577
+All regions,2001,20,957,1024,2.0747
+CONUS,1937,20,941,976,2.0827
+Africa,18,0,3,15,1.4917
+South America,29,0,10,19,1.9949
+India,17,0,3,14,1.399

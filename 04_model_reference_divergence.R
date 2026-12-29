@@ -72,11 +72,11 @@ suppressPackageStartupMessages({
 # 0) PATHS / SETTINGS
 # ------------------------------------------------------------
 
-global_rdata  <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-climate_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
-CHANGE_FILE   <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+global_rdata  <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+climate_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_koppen_timevarying.RData")
+CHANGE_FILE   <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 
-OUTDIR <- "/Users/priyanka/Downloads/PurpleAir_EPA/metric4_memory_efficient_sensor_ci_no_range_filter"
+OUTDIR <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/metric4_memory_efficient_sensor_ci_no_range_filter")
 dir.create(OUTDIR, showWarnings = FALSE, recursive = TRUE)
 
 BIN_W <- 24L

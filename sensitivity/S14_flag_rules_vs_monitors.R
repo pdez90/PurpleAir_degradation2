@@ -22,7 +22,7 @@
 #   Rscript sensitivity/S14_flag_rules_vs_monitors.R [ROOT]
 # ============================================================
 suppressPackageStartupMessages(library(data.table))
-source("/Users/priyanka/Downloads/PurpleAir_EPA/repo_clean/epa_correction.R")  # [full EPA correction, Dec 2026]
+source("epa_correction.R")  # [full EPA correction, Dec 2026]
 args <- commandArgs(trailingOnly = TRUE)
 ROOT <- if (length(args) >= 1) args[1] else Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")
 join_rdata <- file.path(ROOT, "pa_epa_100m_join", "pa_epa_joined_within_100m_2018_2025.RData")

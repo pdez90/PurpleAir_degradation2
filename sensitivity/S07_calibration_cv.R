@@ -30,8 +30,8 @@ suppressPackageStartupMessages({
   library(officer)
 })
 
-join_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/pa_epa_100m_join/pa_epa_joined_within_100m_2018_2025.RData"
-outdir <- "/Users/priyanka/Downloads/PurpleAir_EPA/pa_epa_cv"
+join_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/pa_epa_100m_join/pa_epa_joined_within_100m_2018_2025.RData")
+outdir <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/pa_epa_cv")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
 K_FOLDS <- 5L

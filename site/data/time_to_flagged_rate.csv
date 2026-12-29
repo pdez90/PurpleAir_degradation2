@@ -1,9 +1,9 @@
 region,flagged_rate_threshold,sensors,reached_threshold,median_years,median_lwr,median_upr
-CONUS,0.05,32704,6109,,,
-Africa,0.05,450,106,3.7098,3.0801,
-India,0.05,640,75,6.7844,3.551,
-South America,0.05,987,159,5.7194,5.6345,
-CONUS,0.1,32704,4302,,,
-Africa,0.1,450,90,4.0575,3.833,
-India,0.1,640,55,,,
-South America,0.1,987,115,,,
+CONUS,0.05,32704,8290,7.4223,6.7899,
+Africa,0.05,450,129,3.3949,2.6804,3.9589
+India,0.05,640,116,3.551,2.7598,
+South America,0.05,987,233,5.2019,4.0903,
+CONUS,0.1,32704,6200,,,
+Africa,0.1,450,110,3.9644,3.2005,
+India,0.1,640,94,,2.8474,
+South America,0.1,987,179,,5.5524,

@@ -23,11 +23,11 @@ suppressPackageStartupMessages({
   library(scales)
 })
 
-global_rdata  <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-climate_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
-transition_csv <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+global_rdata  <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+climate_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_koppen_timevarying.RData")
+transition_csv <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 
-OUTDIR <- "/Users/priyanka/Downloads/PurpleAir_EPA/spatial_degradation_dependence_memory_efficient"
+OUTDIR <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/spatial_degradation_dependence_memory_efficient")
 FIGDIR <- file.path(OUTDIR, "figures")
 dir.create(OUTDIR, showWarnings = FALSE, recursive = TRUE)
 dir.create(FIGDIR, showWarnings = FALSE, recursive = TRUE)
@@ -79,6 +79,8 @@ calc_slope <- function(x, y) {
   if (!is.finite(vx) || vx <= 0) return(NA_real_)
   cov(x, y) / vx
 }
+
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
 
 load_outdoor_object <- function(infile) {
   e <- new.env(parent = emptyenv())
@@ -269,6 +271,8 @@ make_sensor_bin_dt <- function(infile, require_climate = FALSE) {
   dt[, op_hours := as.numeric(difftime(ts, first_ts, units = "hours"))]
   dt[, op_bin := floor(op_hours / BIN_W) * BIN_W]
 
+  first <- dt[, .(region = region[1L], first_ts = first_ts[1L]), by = station]
+
   dt <- dt[is.finite(op_bin) & op_bin >= DROP_H]
 
   sens_bin <- dt[, .(
@@ -279,7 +283,8 @@ make_sensor_bin_dt <- function(infile, require_climate = FALSE) {
     mean_abs_ab = mean(abs_ab, na.rm = TRUE),
     mean_bias_ab = mean(bias_ab, na.rm = TRUE),
     mean_rel_ab = mean(rel_ab, na.rm = TRUE),
-    flagged_rate = mean(flagged_ab, na.rm = TRUE),
+    n_flagged = sum(flagged_ab, na.rm = TRUE),
+    n_rel = sum(is.finite(rel_ab)),
     mean_pa_geos_abs = mean(pa_geos_abs, na.rm = TRUE),
     mean_pa_geos_signed = mean(pa_geos_signed, na.rm = TRUE),
     mean_pm = mean(pm_cf1, na.rm = TRUE)
@@ -287,6 +292,13 @@ make_sensor_bin_dt <- function(infile, require_climate = FALSE) {
 
   rm(dt, thr)
   gc()
+
+  # hours with one failed channel count as flagged and in relative divergence (fault_hours.R)
+  fr <- fault_rows(first)
+  fr[, op_bin := floor(op_hours / BIN_W) * BIN_W]
+  sens_bin <- add_fault_counts(sens_bin, fr[op_bin >= DROP_H], c("station", "region", "op_bin"),
+                               rel = "mean_rel_ab", n_rel = "n_rel")
+  sens_bin[, flagged_rate := n_flagged / n_tot]
 
   if (require_climate) {
     sens_bin <- merge(sens_bin, single_zone, by = "station", all.x = FALSE)
@@ -317,7 +329,7 @@ make_sensor_slopes <- function(sens_bin, label) {
       climate_label = climate_label[1L],
       lat = median(lat, na.rm = TRUE),
       lon = median(lon, na.rm = TRUE),
-      n_bins = .N,
+      n_bins = sum(n_obs > 0),   # days with valid hours, so the sensors included do not change
       n_obs = sum(n_obs, na.rm = TRUE),
       max_op_years = max(op_bin, na.rm = TRUE) / (24 * 365.25),
 

@@ -16,9 +16,9 @@
 # ============================================================
 
 library(data.table)
-outdoor<-readRDS("/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_all_joined.rds")
+outdoor<-readRDS(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_all_joined.rds"))
 # ---- 0) Read + data.table ----
-outdoor <- readRDS("/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_all_joined.rds")
+outdoor <- readRDS(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_all_joined.rds"))
 setDT(outdoor)
 
 # ---- 1) Column names ----
@@ -268,7 +268,7 @@ if (all(c("era5_t2m_c", "era5_td2m_c") %in% names(outdoor_final))) {
   }]
 }
 
-save(outdoor_final, file="/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData")
+save(outdoor_final, file=paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData"))
 #452143148
 #      Africa        CONUS        India SouthAmerica 
 #     3134219    439768685      2798734      6441510 
@@ -297,7 +297,7 @@ remaining_sensors_region
 
 
 # Cleaned dataset: outdoor_final
-load("/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData")
+load(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData"))
 outdoor<-outdoor_final
 rm(outdoor_final)
 gc()

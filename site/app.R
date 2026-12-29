@@ -1,6 +1,6 @@
 # PurpleAir sensor aging: results by region and climate zone
 # A Shiny app for Posit Connect Cloud. It reads only the summary tables in data/,
-# which are built by build_site_data.py and checked by check_site_data.py.
+# which are built by build_site_data.R and checked by check_site_data.R.
 
 library(shiny)
 library(bslib)
@@ -19,7 +19,7 @@ D <- list(
   cal_bias = rd("calibration_bias_by_age.csv"), cal_coef = rd("calibration_coefficients_by_age.csv"),
   cal_strat = rd("calibration_strategy_errors.csv"), cal_n = rd("calibration_sample_by_age.csv"), cal_var = rd("calibration_variance.csv"),
   tables = rd("table_descriptions.csv"), dict = rd("data_dictionary.csv"),
-  moran = rd("spatial_morans_I.csv"), corr = rd("spatial_correlogram.csv"),
+  perm = rd("permanently_degraded_sensors.csv"), permsum = rd("permanent_summary.csv"), moran = rd("spatial_morans_I.csv"), corr = rd("spatial_correlogram.csv"),
   clus = rd("spatial_degraded_clustering.csv"), scells = rd("spatial_cells_1deg.csv"), wave = rd("seasonal_wave.csv"),
   degcell = rd("degraded_sensors_by_cell.csv"))
 EPA_RH <- 0.0862   # µg/m³ per % RH in the U.S. EPA national correction (Barkjohn et al. 2021)
@@ -88,7 +88,9 @@ HEAD <- list(
   geos = with(D$moran, morans_I[grepl("GEOS", measure) & region == "All regions"]),
   clus5 = with(D$clus, share_with_another_within_5km_pct[region == "All regions"]),
   clus5r = with(D$clus, same_for_random_sensors_pct[region == "All regions"]),
-  deg_n = with(D$recovery, permanently_degraded[region == "All regions"]),
+  deg_n = nrow(D$perm), deg_onset = D$permsum$median_onset_age_years[D$permsum$region == "All regions"],
+  deg_years = D$permsum$median_years_after_onset[D$permsum$region == "All regions"], deg_run = D$permsum$median_years_reporting[D$permsum$region == "All regions"],
+  rec = D$recovery[D$recovery$region == "All regions", ], half = function(r) with(D$km_med, median_years[grouping == "Region" & group == r]),
   deg_mapped = sum(D$degcell$degraded_sensors))
 
 # ---------------------------------------------------------------- page text
@@ -102,9 +104,9 @@ the readings become less trustworthy, so the gap between them is a practical mea
 
 A sensor's **age** is the time since its first valid observation, including any time it later spent offline.
 
-The site shows **summary results only**. It contains no PurpleAir measurements, no sensor
-identifiers and no sensor locations. Results for groups of fewer than 10 sensors are left out, and map cells with fewer than 10 sensors
-appear as small grey dots without a count.
+The site shows **summary results only**. It contains no PurpleAir measurements and no locations of single sensors. The only
+sensor identifiers are those of the permanently degraded sensors, listed on their own tab with their region and class so that data
+users can check or exclude them. Estimates for groups of fewer than 10 sensors are left out. Counts of sensors are exact.
 
 A sensor is included only if it stayed inside one region for its entire record. Sensors in neighbouring countries
 that happened to fall inside the download areas, and sensors that were moved from one region to another, were left
@@ -156,17 +158,17 @@ ui <- page_navbar(
       value_box("U.S. EPA correction", "Within about 0.5 µg/m³", "of regulatory monitors for the first five years"),
       value_box("Half of sensors offline", paste0(fmt(min(HEAD$km), 1), " to ", fmt(max(HEAD$km), 1), " years"), "depending on the region")),
     card_plot("Where the sensors are", plotOutput("map", height = "620px"),
-      foot = card_footer(note("Each dot is a 1-degree cell, roughly 100 km across, sized by the number of sensors in it. Cells with fewer than 10 sensors are drawn as small grey dots and carry no count."))),
+      foot = card_footer(note("Each dot is a 1-degree cell, roughly 100 km across, sized by the number of sensors in it."))),
     tcard("Main findings",
       tags$ol(style = "line-height: 1.6;",
         tags$li(tags$b("The two channels drift apart as sensors age, in every region. "),
                 "Both the gap between the channels and the share of flagged hours grow with age. The rise remains after the seasonal cycle is removed, and it also appears in a fixed group of sensors that kept reporting for more than five years."),
-        tags$li(tags$b("The U.S. EPA correction keeps working for at least five years. "),
-                "In CONUS, corrected readings stay within about 0.5 µg/m³ of nearby regulatory monitors through age five. Older sensors are scarce, and their estimate leans heavily on a few monitors, so it is less certain."),
+        tags$li(tags$b("In CONUS, the average error of the U.S. EPA correction stays small for at least five years. "),
+                "Corrected readings stay within about 0.5 µg/m³ of nearby regulatory monitors on average through age five, although hourly agreement declines unless flagged hours are removed. Older sensors are scarce, and their estimate leans heavily on a few monitors, so it is less certain."),
         tags$li(tags$b("Many sensors stop reporting early, and how early depends on the region. "),
-                "Half of the sensors had stopped sending data within about a year in India and Africa, compared with about three and a half years in CONUS."),
+                sprintf("Half of the sensors had stopped sending data within %s years in India, %s in Africa, %s in South America and %s in CONUS.", fmt(HEAD$half("India"), 1), fmt(HEAD$half("Africa"), 1), fmt(HEAD$half("South America"), 1), fmt(HEAD$half("CONUS"), 1))),
         tags$li(tags$b("The gap between the channels is larger after heavy pollution, but not clearly because of damage. "),
-                "The more high PM2.5 a sensor recorded over the previous four weeks, the larger the gap between its channels in the following week. Much of this reflects pollution that continued into that week and sensors that were already failing, so it is not clear evidence of damage. Of 1,099 sensors that degraded for a long stretch, 16 recovered, 186 stayed degraded, and the rest moved in and out of the degraded range."))),
+                "The more high PM2.5 a sensor recorded over the previous four weeks, the larger the gap between its channels in the following week. The difference is much smaller or absent in most checks for pollution that continued into that week and for sensors that were already failing, so it is not clear evidence of damage. ", sprintf("Of %s sensors that degraded for a long stretch, %s recovered, %s met our definition of permanent degradation, and the rest moved in and out of the degraded range. That share depends on how long the sensors were followed.", fmtn(HEAD$rec$persistently_degraded), fmtn(HEAD$rec$recovered), fmtn(HEAD$rec$permanently_degraded))))),
     card(markdown(about_md))),
 
   nav_panel("Aging",
@@ -187,7 +189,7 @@ ui <- page_navbar(
   nav_panel("Dropout",
     layout_columns(col_widths = c(7, 5),
       card_plot("Share of sensors still reporting", plotOutput("km", height = "440px", hover = hoverOpts("km_hover", delay = 80, nullOutside = FALSE)), uiOutput("km_hover_txt"),
-        foot = card_footer(note("A Kaplan-Meier estimate. A sensor counts as offline after its last observation, and each curve stops once fewer than 10 sensors remain. The four regions together follow the CONUS curve closely, so that curve is not drawn."))),
+        foot = card_footer(note("A Kaplan-Meier estimate. A sensor counts as offline after its last PM2.5 reading in either channel, and each curve stops once fewer than 10 sensors remain. The four regions together follow the CONUS curve closely, so that curve is not drawn."))),
       card_plot("Time until flagged hours become common",
         radioButtons("eff_thr", NULL, c("5% of hours flagged" = 0.05, "10% of hours flagged" = 0.1), inline = TRUE),
         plotOutput("eff", height = "360px"),
@@ -200,16 +202,25 @@ ui <- page_navbar(
         note("Each row compares a sensor at the 90th percentile of an early-life measure with one at the 10th percentile, using the first 10,000 hours (about 14 months) of its record. A hazard ratio above 1 means the sensor tends to stop reporting sooner."), DTOutput("hr_table"))),
     tcard("Recovery after lasting degradation", explain("recovery.csv"), DTOutput("rec_table")),
     tcard("Permanently degraded sensors",
-      tags$p("The number of sensors that degraded and did not recover while we observed them, and a map of where they are, are on the ", tags$b("Degraded sensors"), " tab."))),
+      tags$p("The sensors that degraded and did not recover while we observed them, with their PurpleAir sensor index, a map and a summary by region, are on the ", tags$b("Degraded sensors"), " tab."))),
 
   nav_panel("Degraded sensors",
-    tcard("Sensors whose readings went bad and did not recover while we observed them",
-      tags$p(sprintf("%s sensors, about %s%% of all sensors, became permanently degraded: from some point on, their two channels disagreed on several measures and did not come back together while we observed them.",
-        fmtn(HEAD$deg_n), fmt(100 * HEAD$deg_n / HEAD$sensors, 1))),
-      note("Onset is the start of the first 180-day stretch in which at least two measures (flagged hours, relative divergence and |A−B|) stayed above their degradation thresholds, after which the sensor did not meet the much stricter recovery rule while we observed it. The rule is deliberately strict, so other sensors may still have had shorter bad periods.")),
+    tcard("Sensors classed as permanently degraded",
+      tags$p(sprintf("%s sensors, about %s%% of all sensors, met our definition of permanent degradation: at least two measures stayed above their thresholds in at least 80%% of the hours reported after the onset, and the sensor did not recover while we observed it. The class describes what we observed and does not mean irreversible failure. It depends on how long a sensor was followed. The median sensor in this class was %s years old at its last report, %s years old at the onset, and was followed for %s years after it. Readings after the onset need checking before use.",
+        fmtn(HEAD$deg_n), fmt(100 * HEAD$deg_n / HEAD$sensors, 1), fmt(HEAD$deg_run, 1), fmt(HEAD$deg_onset, 1), fmt(HEAD$deg_years, 1))),
+      note("Onset is the start of the first 180-day stretch in which at least two measures (flagged hours, relative divergence and |A−B|) stayed above their degradation thresholds, after which the sensor did not meet the much stricter recovery rule while we observed it. The rule is deliberately strict, so a sensor that is not listed may still have had shorter periods of disagreement.")),
+    layout_columns(col_widths = c(3, 3, 3, 3),
+      value_box("Permanently degraded", fmtn(HEAD$deg_n), "sensors in the four regions"),
+      value_box("Typical age at onset", paste0(fmt(HEAD$deg_onset, 1), " years"), "median, in years since the first report"),
+      value_box("Typical age at last report", paste0(fmt(HEAD$deg_run, 1), " years"), "median"),
+      value_box("Time followed after onset", paste0(fmt(HEAD$deg_years, 1), " years"), "median")),
     card_plot("Where they are", plotOutput("deg_map", height = "560px"),
-      foot = card_footer(note(sprintf("Each red dot is a 1-degree cell, roughly 100 km across, sized by the number of permanently degraded sensors in it. Grey dots are cells with at least 10 sensors and none degraded. Cells with fewer than 10 sensors are left off so that no single sensor can be located, which hides %s of the %s degraded sensors.",
-        fmtn(HEAD$deg_n - HEAD$deg_mapped), fmtn(HEAD$deg_n)))))),
+      foot = card_footer(note(sprintf("Each red dot is a 1-degree cell, roughly 100 km across, sized by the number of permanently degraded sensors in it. Grey dots are cells with at least 10 sensors and none degraded. Only cells with at least 10 sensors are drawn. They hold %s of the %s sensors in this class.",
+        fmtn(HEAD$deg_mapped), fmtn(HEAD$deg_n))))),
+    tcard("Summary by region", explain("permanent_summary.csv"), DTOutput("perm_summary")),
+    tcard("The list", explain("permanently_degraded_sensors.csv"),
+      note("Type a sensor index in the search box to check a sensor you use."),
+      DTOutput("perm_table"), downloadButton("dl_perm", "Download the list (CSV)"))),
 
   nav_panel("High PM",
     layout_columns(col_widths = c(6, 6),
@@ -217,14 +228,14 @@ ui <- page_navbar(
         radioButtons("band_region", NULL, REG_ORDER, inline = TRUE),
         radioButtons("band_view", NULL, c("Average |A−B| over the next 7 days" = "abs", "Change compared with the same sensor's clean weeks" = "within"), inline = TRUE),
         plotOutput("bands", height = "420px"),
-        foot = card_footer(note("Exposure is the total PM2.5 above 35 µg/m³ over the previous 28 days, in µg/m³-days. The number under each band is the count of sensor-days. Bars show 95% confidence intervals."), note("These are associations. The differences become close to zero when the outcome is limited to hours in which the sensor itself read 5-15 µg/m³."))),
+        foot = card_footer(note("Exposure is the total PM2.5 above 35 µg/m³ over the previous 28 days, in µg/m³-days. The number under each band is the count of sensor-days. Bars show 95% confidence intervals."), note("These are associations. The differences are much smaller or absent in most checks for ongoing pollution and failing sensors (SI section S9)."))),
       card_plot("Long exposure versus short spikes",
         layout_columns(col_widths = c(6, 6), selectInput("jm_grouping", "Compare by", c("Region", "Climate zone", "Region × climate zone")), selectInput("jm_outcome", "Outcome in the following week", NULL)),
         selectInput("jm_group", "Group", NULL, width = "100%"),
         plotOutput("joint", height = "380px"),
         foot = card_footer(note("Each model includes both the total PM2.5 above the threshold over the previous 28 days and the single highest hour, so each effect is adjusted for the other. Blue shows the effect of 100 more µg/m³-days of total exposure and orange the effect of a spike 10 µg/m³ higher. The models have no offset. For flagged hours, the share flagged on the previous day is included as a covariate."), note("These are associations. For all regions together, the total-exposure estimate becomes close to zero when the outcome is limited to hours in which the sensor itself read 5-15 µg/m³, when exposure is taken from the GEOS-CF model instead of the sensor, or when days with mostly flagged hours are left out of the exposure. In the last case the spike estimate stays positive. The estimate does not shrink when GEOS-CF, rather than the sensor, is used to choose the hours with PM2.5 of 5-15 µg/m³. It is then 0.607 µg/m³ (95% CI: 0.480, 0.734) per 100 µg/m³-days.")))),
     tcard("Fire season in the United States", explain("wildfire_season.csv"), DTOutput("fire_table"),
-      note("These estimates come mainly from failing sensors whose high readings count as exposure. When exposure from days with at least half of the hours flagged is left out, the four total-exposure estimates for |A−B| fall from between 2.7 and 22 µg/m³ to between -2.3 and 0.7 µg/m³, so they should not be read as an effect of smoke or particle type.")),
+      note("Failing sensors can record high readings that count as exposure. When exposure from days with at least half of the hours flagged is left out, the four total-exposure estimates for |A−B| fall from between 2.7 and 22 µg/m³ to between -1.3 and 0.4 µg/m³, so they should not be read as an effect of smoke or particle type.")),
     tcard("All long-exposure and short-spike results for the chosen grouping", explain("highpm_joint_models.csv"), DTOutput("jm_table"))),
 
   nav_panel("Calibration (CONUS)",
@@ -345,7 +356,7 @@ server <- function(input, output, session) {
     d$group <- factor(d$group, rev(unique(d$group))); d$sel <- d$group == input$ag_group
     null <- if (input$ag_metric == "flag") 1 else 0
     ggplot(d, aes(slope_per_year, group)) + geom_vline(xintercept = null, colour = AXIS) +
-      geom_errorbarh(aes(xmin = lwr, xmax = upr, colour = sel), height = 0, linewidth = 0.8) +
+      geom_errorbar(aes(xmin = lwr, xmax = upr, colour = sel), orientation = "y", width = 0, linewidth = 0.8) +
       geom_point(aes(colour = sel), size = 2.8) + scale_colour_manual(values = c(`FALSE` = INK, `TRUE` = "#257de0"), guide = "none") +
       labs(x = SLOPE_X[[input$ag_metric]], y = NULL) + theme_pa()
   }, res = 96, height = function() 110 + 30 * max(1, nrow(ag_tr())))
@@ -379,7 +390,7 @@ server <- function(input, output, session) {
     d$open <- !is.na(d$median_years) & is.na(d$median_upr)   # upper limit not reached during the study
     d$upr_plot <- ifelse(d$open, 8, d$median_upr)
     ggplot(d, aes(median_years, region, colour = region)) +
-      geom_errorbarh(aes(xmin = median_lwr, xmax = upr_plot), height = 0, linewidth = 0.9, na.rm = TRUE) +
+      geom_errorbar(aes(xmin = median_lwr, xmax = upr_plot), orientation = "y", width = 0, linewidth = 0.9, na.rm = TRUE) +
       geom_segment(data = d[d$open, ], aes(x = 7.99, xend = 8, yend = region), linewidth = 0.9,
                    arrow = arrow(length = unit(0.1, "inches"), type = "closed")) +
       geom_point(size = 3.4, na.rm = TRUE) +
@@ -467,6 +478,16 @@ server <- function(input, output, session) {
   })
 
   # ---- permanently degraded sensors
+  output$perm_table <- renderDT({
+    d <- D$perm[order(match(D$perm$region, REG_ORDER), D$perm$purpleair_sensor_index), ]
+    d$purpleair_sensor_index <- as.character(d$purpleair_sensor_index); names(d) <- c("PurpleAir sensor index", "Region", "Class")
+    datatable(d, rownames = FALSE, options = list(pageLength = 15, scrollX = TRUE, dom = "ftip"))
+  })
+  output$perm_summary <- renderDT({
+    d <- D$permsum
+    names(d) <- c("Region", "Permanently degraded", "With a likely change point", "Median age at onset (years)", "Median age at last report (years)", "Median time after onset (years)")
+    dt(d, options = list(dom = "t"))
+  })
   output$deg_map <- renderPlot({
     w <- map_data("world")
     c <- D$degcell; c$lon <- c$lon_cell + 0.5; c$lat <- c$lat_cell + 0.5
@@ -477,6 +498,8 @@ server <- function(input, output, session) {
       coord_quickmap(xlim = c(-130, 96), ylim = c(-47, 51), expand = FALSE) + theme_void(base_size = 15) +
       theme(legend.position = "bottom", legend.justification = "center")
   }, res = 96)
+  output$dl_perm <- downloadHandler(filename = function() "permanently_degraded_sensors.csv",
+                                    content = function(f) file.copy(file.path("data", "permanently_degraded_sensors.csv"), f))
 
   # ---- temperature and humidity
   output$th_curves <- renderPlot({

@@ -11,7 +11,7 @@
 
 # ---- source chunk #2 (Rmd lines 12-257) ------------------------
 
-setwd("/Users/priyanka/Downloads/PurpleAir_EPA/")
+setwd(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/"))
 # PurpleAir Monthly Data Merger
 # Memory-efficient approach for large files
 
@@ -254,13 +254,13 @@ annual_data_2024 <- process_multiple_months("2024", months_to_process)
 annual_data_2025 <- process_multiple_months("2025", months_to_process)
 
 purpleair_outdoor_conus<-rbind(annual_data_2018, annual_data_2019, annual_data_2020, annual_data_2021, annual_data_2022, annual_data_2023, annual_data_2024, annual_data_2025)
-save(purpleair_outdoor_conus, file="/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_conus_outdoor.RData")
+save(purpleair_outdoor_conus, file=paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_conus_outdoor.RData"))
 
 # ---- source chunk #4 (Rmd lines 508-752) ------------------------
 
 # PurpleAir Monthly Data Merger
 # Memory-efficient approach for large files
-setwd("/Users/priyanka/Downloads/PurpleAir_EPA/")
+setwd(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/"))
 library(data.table)  # Fast and memory-efficient
 library(dplyr)       # For data manipulation
 library(lubridate)   # For date handling
@@ -500,13 +500,13 @@ annual_data_2024 <- process_multiple_months("2024", months_to_process)
 annual_data_2025 <- process_multiple_months("2025", months_to_process)
 
 purpleair_outdoor_india<-rbind(annual_data_2018, annual_data_2019, annual_data_2020, annual_data_2021, annual_data_2022, annual_data_2023, annual_data_2024, annual_data_2025)
-save(purpleair_outdoor_india, file="/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_india_outdoor.RData")
+save(purpleair_outdoor_india, file=paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_india_outdoor.RData"))
 
 # ---- source chunk #6 (Rmd lines 1000-1244) ------------------------
 
 # PurpleAir Monthly Data Merger
 # Memory-efficient approach for large files
-setwd("/Users/priyanka/Downloads/PurpleAir_EPA/")
+setwd(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/"))
 library(data.table)  # Fast and memory-efficient
 library(dplyr)       # For data manipulation
 library(lubridate)   # For date handling
@@ -746,13 +746,13 @@ annual_data_2024 <- process_multiple_months("2024", months_to_process)
 annual_data_2025 <- process_multiple_months("2025", months_to_process)
 
 purpleair_outdoor_south_america<-rbind(annual_data_2018, annual_data_2019, annual_data_2020, annual_data_2021, annual_data_2022, annual_data_2023, annual_data_2024, annual_data_2025)
-save(purpleair_outdoor_south_america, file="/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_south_america_outdoor.RData")
+save(purpleair_outdoor_south_america, file=paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_south_america_outdoor.RData"))
 
 # ---- source chunk #8 (Rmd lines 1492-1736) ------------------------
 
 # PurpleAir Monthly Data Merger
 # Memory-efficient approach for large files
-setwd("/Users/priyanka/Downloads/PurpleAir_EPA/")
+setwd(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/"))
 library(data.table)  # Fast and memory-efficient
 library(dplyr)       # For data manipulation
 library(lubridate)   # For date handling
@@ -992,14 +992,14 @@ annual_data_2024 <- process_multiple_months("2024", months_to_process)
 annual_data_2025 <- process_multiple_months("2025", months_to_process)
 
 purpleair_outdoor_africa<-rbind(annual_data_2018, annual_data_2019, annual_data_2020, annual_data_2021, annual_data_2022, annual_data_2023, annual_data_2024, annual_data_2025)
-save(purpleair_outdoor_africa, file="/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_africa_outdoor.RData")
+save(purpleair_outdoor_africa, file=paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_africa_outdoor.RData"))
 
 # ---- source chunk #10 (Rmd lines 1985-2001) ------------------------
 
-load("/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_india_outdoor.RData")
-load("/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_conus_outdoor.RData")
-load("/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_africa_outdoor.RData")
-load("/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_south_america_outdoor.RData")
+load(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_india_outdoor.RData"))
+load(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_conus_outdoor.RData"))
+load(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_africa_outdoor.RData"))
+load(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_south_america_outdoor.RData"))
 
 purpleair_outdoor_conus$region<-"CONUS"
 purpleair_outdoor_india$region<-"India"
@@ -1010,4 +1010,4 @@ outdoor<-rbind(purpleair_outdoor_conus, purpleair_outdoor_india, purpleair_outdo
 
 outdoor<-outdoor %>%  dplyr::mutate(datetime = floor_date(`Timestamp(UTC)`, "hour"))
 
-save(outdoor, file="/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_all_outdoor.RData")
+save(outdoor, file=paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_all_outdoor.RData"))

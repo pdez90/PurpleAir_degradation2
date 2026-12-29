@@ -33,8 +33,8 @@ suppressPackageStartupMessages({
   library(data.table)
 })
 
-in_dir  <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_joined_month_rds"
-out_rds <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_all_joined.rds"
+in_dir  <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_joined_month_rds")
+out_rds <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_all_joined.rds")
 
 say <- function(...) cat(sprintf(...), "\n")
 

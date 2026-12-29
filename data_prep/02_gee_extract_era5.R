@@ -25,7 +25,7 @@ ee_Initialize(project = "YOUR-GEE-PROJECT-ID", gcs = TRUE)
 # -----------------------------
 # 1) Load + prep points
 # -----------------------------
-load("/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_all_outdoor_sensorlocations.RData")
+load(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_all_outdoor_sensorlocations.RData"))
 colnames(outdoor) <- c("longitude", "latitude", "station")
 
 outdoor <- outdoor %>%
@@ -195,7 +195,7 @@ ee_Initialize(project = "YOUR-GEE-PROJECT-ID", gcs = TRUE)
 # -----------------------------
 # 1) Load + prep points
 # -----------------------------
-load("/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_all_outdoor_sensorlocations.RData")
+load(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_all_outdoor_sensorlocations.RData"))
 colnames(outdoor) <- c("longitude", "latitude", "station")
 
 outdoor <- outdoor %>%
@@ -382,7 +382,7 @@ ee_Initialize(project = "YOUR-GEE-PROJECT-ID", gcs = TRUE)
 # -----------------------------
 # 1) Load + prep points
 # -----------------------------
-load("/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_all_outdoor_sensorlocations.RData")
+load(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_all_outdoor_sensorlocations.RData"))
 colnames(outdoor) <- c("longitude", "latitude", "station")
 
 outdoor <- outdoor %>%
@@ -573,7 +573,7 @@ ee_Initialize(project = "YOUR-GEE-PROJECT-ID", gcs = TRUE)
 # -----------------------------
 # 1) Load + prep points
 # -----------------------------
-load("/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_all_outdoor_sensorlocations.RData")
+load(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_all_outdoor_sensorlocations.RData"))
 colnames(outdoor) <- c("longitude", "latitude", "station")
 
 outdoor <- outdoor %>%

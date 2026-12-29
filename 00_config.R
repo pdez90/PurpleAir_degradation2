@@ -1,57 +1,24 @@
-# ==========================================================================
-# 00_config.R
+# Configuration reference. Analysis scripts read these environment variables
+# directly; sourcing this file is optional and does not rewrite source code.
+# Run from repo_clean (the shell runners set their working directory).
 #
-# Central configuration for the PurpleAir degradation analysis.
-#
-# The analysis scripts in this directory are VERBATIM extracts from the
-# original working notebook (purpleair_degradation2.Rmd) and therefore still
-# contain hard-coded absolute paths and cloud identifiers. Nothing was edited,
-# so the scripts remain exactly the code that produced the published numbers.
-#
-# To run them on your own machine, set the values below and then rewrite the
-# paths once (see "One-time path rewrite" at the bottom of this file).
-# ==========================================================================
+# export PA_ROOT=/path/to/PurpleAir_EPA
+# export PA_REFERENCE_ROOT=/path/to/PA_EPA
+DATA_DIR <- Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")
+REFERENCE_DIR <- Sys.getenv("PA_REFERENCE_ROOT", "/Users/priyanka/Downloads/PA_EPA")
+# Outputs are written to analysis-specific subfolders of DATA_DIR.
 
-# --- Where your data lives -------------------------------------------------
-# Root directory containing the PurpleAir downloads, joined files, and
-# outdoor_final.RData. All scripts currently expect:
-#   /Users/priyanka/Downloads/PurpleAir_EPA
-DATA_DIR <- "/path/to/your/PurpleAir_EPA"
+# Cloud extraction only: replace the explicit YOUR-GEE-PROJECT-ID and
+# YOUR-GCS-BUCKET placeholders in data_prep/02 and data_prep/03.
+# Cloud collection versions and export provenance must be retained separately.
 
-# --- Where outputs should be written --------------------------------------
-# The scripts write figures, tables and CSVs into subdirectories of DATA_DIR.
-OUTPUT_DIR <- file.path(DATA_DIR, "outputs")
-
-# --- Google Earth Engine / Google Cloud Storage ----------------------------
-# Needed only for the extraction scripts (02_gee_extract_era5.R,
-# data_prep/03_gee_extract_geoscf.R). In those files replace the placeholders
-# YOUR-GEE-PROJECT-ID and YOUR-GCS-BUCKET with these values.
-GEE_PROJECT <- "your-gee-project-id"
-GCS_BUCKET  <- "your-gcs-bucket"
-
-# --- Key analysis constants (documented here for reference; do not change
-#     unless you intend to depart from the published specification) ---------
-FLAG_ABS_THRESHOLD <- 5     # ug/m3; |A-B| criterion for flagged degradation
-FLAG_REL_Q         <- 0.85  # sensor-specific percentile of relative divergence
-                            # NOTE: 08_persistent_degradation.R
-                            # deliberately uses 0.90 (see SI section S10)
-PM_MAX             <- 1500  # ug/m3; cf_1 plausibility ceiling
-MAX_MODEL_ROWS     <- 2.5e6 # sampling cap for the largest model fits
-LANDMARK_HOURS     <- 10000 # landmark for the Cox survivorship models
-ROLLING_WINDOW_DAYS <- 180  # persistent-degradation rolling window
-
-# ==========================================================================
-# One-time path rewrite
-#
-# There are 179 hard-coded occurrences of the original data root across
-# R/, R/extra/ and analysis_addons/. Rewrite them all in place with:
-#
-#   cd <repo root>
-#   grep -rl '/Users/priyanka/Downloads/PurpleAir_EPA' .  \
-#     | xargs sed -i.bak 's|/Users/priyanka/Downloads/PurpleAir_EPA|/your/data/dir|g'
-#
-# (On macOS use `sed -i ''` instead of `sed -i.bak` if you do not want
-# backup files.) Verify afterwards with:
-#
-#   grep -rc '/Users/priyanka' . 
-# ==========================================================================
+# These constants describe defaults, not global overrides of individual scripts.
+FLAG_ABS_THRESHOLD <- 5
+FLAG_REL_THRESHOLD <- 0.7  # default EPA hourly rule: absolute AND relative cutoffs
+FLAG_REL_Q <- 0.85         # alternative PA_FLAG_RULE=sensor85
+PERSISTENT_FLAG_REL_Q <- 0.90  # step 08 has its own rule
+PM_MAX <- 1500
+LANDMARK_HOURS <- 10000
+ROLLING_WINDOW_HOURS <- 180 * 24  # step 08 currently rolls over observation rows
+# PA_FAULT_HOURS=include is the default; exclude selects the older treatment.
+# The saved paper baselines predate the latest failed-channel, dropout and two-measure persistence fixes.

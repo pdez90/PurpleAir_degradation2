@@ -50,8 +50,8 @@ suppressPackageStartupMessages({
   library(officer)
 })
 
-global_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-outdir <- "/Users/priyanka/Downloads/PurpleAir_EPA/wildfire_stratification"
+global_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+outdir <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/wildfire_stratification")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
 PM_MAX <- 1500
@@ -73,6 +73,8 @@ say <- function(...) {
       paste0(..., collapse = ""), "\n")
 }
 
+
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
 
 load_outdoor_object <- function(infile) {
   # outdoor_final.RData must already exist and must be the paper's exact
@@ -151,7 +153,15 @@ daily <- dt[, .(
   age_days = min(op_hours) / 24,
   lon = first(lon)
 ), by = .(station, date)]
+first <- dt[, .(first_ts = first_ts[1L]), by = station]
 rm(dt); gc()
+
+# hours with one failed channel count as flagged (fault_hours.R); n_hours = hours with a known flag
+fr <- fault_rows(first)
+fr[, date := as.Date(ts)]
+daily <- add_fault_counts(daily, fr, c("station", "date"), n = "n_hours", flagged = "n_flag")
+daily[, n_hours := n_tot][, c("n_tot", "n_fault") := NULL]
+rm(fr, first); gc()
 
 # --- complete each station's record to a FULL CALENDAR GRID so rolling
 # --- windows are true calendar-day windows; data gaps become NA rows.

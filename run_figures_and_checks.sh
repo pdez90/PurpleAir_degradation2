@@ -2,6 +2,7 @@
 # run_figures_and_checks.sh -- rebuild every figure and website table from the finished pipeline
 # outputs, then check that the numbers and the website are in order. It does not rerun the
 # models (that is run_pipeline.sh); it takes about 10 to 20 minutes, mostly for the bootstrap bands.
+# Run the side analyses first (side_analyses/README.md): Figures 3, 5, 6, S9.1 and S11.1 use their results.
 #
 #   bash run_figures_and_checks.sh                 # data folder ~/Downloads/PurpleAir_EPA
 #   PA_ROOT=/other/folder bash run_figures_and_checks.sh
@@ -16,41 +17,36 @@ step() { echo; echo "=== $1"; }
 fail() { echo; echo "*** FAILED at: $1 (full log: logs/figures_and_checks.log)"; exit 1; }
 exec > >(tee logs/figures_and_checks.log) 2>&1
 
-step "1/8 Collect the figure inputs from the pipeline outputs"
-python3 figures/prepare_figure_inputs.py "$ROOT" || fail "prepare_figure_inputs.py"
+IN="$ROOT/figures_dec29/figure_inputs"; FIG="$ROOT/figures_dec29/figures"; mkdir -p "$IN" "$FIG"
 
-step "2/8 95% bands for the Figure 2 age curves (bootstrap over sensors)"
-Rscript figures/age_curve_ci.R "$ROOT" 400 || fail "age_curve_ci.R"
+step "1/9 Collect the figure inputs from the pipeline and side-analysis outputs"
+Rscript figures/final/1_prepare_inputs.R "$ROOT" "$IN" || fail "1_prepare_inputs.R"
 
-step "3/8 Draw the main and SI figures"
-Rscript figures/make_main_figures.R "$ROOT/figure_inputs" "$ROOT/main_figures" || fail "make_main_figures.R"
-ls -1 "$ROOT/main_figures"/*.png
+step "2/9 95% bands for the age curves (bootstrap over sensors)"
+Rscript figures/final/2_age_curve_bands.R "$ROOT" "$IN" 400 || fail "2_age_curve_bands.R"
 
-step "4/8 Check every number quoted in the paper"
+step "3/9 Draw the main and SI figures"
+Rscript figures/final/3_make_figures.R "$IN" "$FIG" || fail "3_make_figures.R"            # paper Figures 3, 5, 6, S6.1, S9.1, S11.1
+Rscript figures/make_main_figures.R "$IN" "$ROOT/main_figures" || fail "make_main_figures.R"    # its Figures 1 and 3 are the paper's Figures 2 and 4
+
+step "4/9 Compare the saved outputs with the numbers in the final manuscript"
 Rscript verify_paper_numbers.R | tee logs/verify_paper_numbers.log || fail "verify_paper_numbers.R"
-if grep -q "\[FAIL\]" logs/verify_paper_numbers.log; then fail "verify_paper_numbers.R reported a FAIL (see above)"; fi
 
-step "5/8 Build the website tables"
-python3 site/build_site_data.py "$ROOT" || fail "build_site_data.py"
+step "5/9 Build the website tables"
+Rscript site/build_site_data.R "$ROOT" site/data "$IN" || fail "build_site_data.R"
 
-step "6/8 Privacy check of everything the website publishes"
-python3 site/check_site_data.py || fail "check_site_data.py (do not publish)"
+step "6/9 Privacy check of everything the website publishes"
+Rscript site/check_site_data.R || fail "check_site_data.R (do not publish)"
 
-step "7/8 Check that the website starts and every tab draws"
-Rscript -e '
-  suppressMessages(library(shiny)); setwd("site")
-  app <- source("app.R", encoding = "UTF-8")$value
-  srv <- app$serverFuncSource()
-  testServer(srv, {
-    session$setInputs(ag_metric = "abs", ag_grouping = "Region", ag_group = "All regions", ag_model = "Age only",
-                      km_grouping = "Region", eff_thr = "0.05", deg_region = "All regions", deg_sort = "onset", deg_find = "")
-    for (o in c("map", "km", "deg_map", "deg_timeline", "perm_table")) { invisible(output[[o]]); cat("  drew", o, "\n") }
-  })
-  cat("website OK\n")' || fail "website test"
+step "7/9 Build Data S1 from the website tables"
+Rscript build_data_s1.R site/data "$ROOT/release_dec29/Data_S1.xlsx" || fail "build_data_s1.R"
 
-step "8/8 Refresh the Connect Cloud manifest"
+step "8/9 Check that the website starts and every table and figure draws"
+Rscript tests/test_site.R || fail "website test"
+
+step "9/9 Refresh the Connect Cloud manifest"
 Rscript -e 'rsconnect::writeManifest(appDir = "site", appPrimaryDoc = "app.R")' || fail "writeManifest"
 
-echo; echo "All checks passed. Figures: $ROOT/main_figures"
-echo "To publish: git add -A && git commit -m 'Refresh figures and website' && git push"
-echo "Connect Cloud redeploys from GitHub (or press Republish on the content page)."
+echo; echo "All checks passed. Figures: $FIG and $ROOT/main_figures. Data S1: $ROOT/release_dec29/Data_S1.xlsx"
+echo "Compare the Word files with the published tables:  Rscript check_manuscript_tables.R main.docx si.docx"
+echo "Nothing has been committed or published. Review 'git diff' before you do; Connect Cloud may redeploy as soon as you push."

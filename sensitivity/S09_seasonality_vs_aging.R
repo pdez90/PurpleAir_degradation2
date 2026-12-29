@@ -40,10 +40,12 @@ suppressPackageStartupMessages({
 })
 
 args <- commandArgs(trailingOnly = TRUE)
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
+
 global_rdata <- if (length(args) >= 1) args[1] else
-  "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
 outdir <- if (length(args) >= 2) args[2] else
-  "/Users/priyanka/Downloads/PurpleAir_EPA/seasonality_vs_aging"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/seasonality_vs_aging")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
 bin_w <- 24L                     # hours; same as main pipeline
@@ -104,23 +106,31 @@ say("Aggregating station x 24-h age bin")
 sb <- dt[, .(n_obs = .N, n_flagged = sum(flagged),
              mean_abs = mean(absdiff), mean_pct = mean(pctdiff, na.rm = TRUE),
              mean_pm = mean(pm), mean_md = mean(md, na.rm = TRUE), n_md = sum(is.finite(md)),
-             cal_month = cal_month[1L]),
+             n_pct = sum(is.finite(pctdiff)), cal_month = cal_month[1L]),
          by = .(station, region, op_bin)]
 inst <- dt[, .(first_ts = first_ts[1L]), by = .(station, region)]
 rm(dt); gc()
+# hours with one failed channel count as flagged and in relative divergence (fault_hours.R)
+fr <- fault_rows(inst); setorder(fr, station, ts)
+fr[, op_bin := floor(op_hours / bin_w) * bin_w]
+sb <- add_fault_counts(sb, fr, c("station", "region", "op_bin"), rel = "mean_pct", n_rel = "n_pct")
+sb[fr[, .(m = month(ts[1L])), by = .(station, op_bin)], cal_month := fcoalesce(cal_month, i.m), on = c("station", "op_bin")]
+sb[is.na(n_md), n_md := 0L]
+rm(fr); gc()
 sb[!is.finite(mean_pct), mean_pct := NA_real_]; sb[!is.finite(mean_md), mean_md := NA_real_]
 inst[, `:=`(install_month = month(first_ts), install_year = year(first_ts))]
 inst[, install_season := c("DJF", "DJF", "MAM", "MAM", "MAM", "JJA", "JJA", "JJA", "SON", "SON", "SON", "DJF")[install_month]]
 sb <- inst[, .(station, install_month, install_season)][sb, on = "station"]
 sb[, op_years := op_bin / (365.25 * 24)]
 sb[, age_m := as.integer(floor(op_bin / (AGE_BIN_DAYS * 24)))]
-sb[, flag_rate := n_flagged / n_obs]
+sb[, flag_rate := n_flagged / n_tot]
 say("Station-bins: ", format(nrow(sb), big.mark = ","))
 
 METRICS <- list(mean_abs = "|A-B| (ug/m3)", mean_pct = "Relative divergence",
                 flag_rate = "Flagged fraction", mean_md = "PurpleAir - GEOS-CF (ug/m3)",
                 mean_pm = "PurpleAir cf_1 PM2.5 (ug/m3)")
-wcol <- function(m) if (m == "mean_md") "n_md" else "n_obs"
+# weight = hours that enter the measure
+wcol <- function(m) if (m == "mean_md") "n_md" else if (m %in% c("mean_pct", "flag_rate")) "n_tot" else "n_obs"
 groups <- c("Global", sort(unique(sb$region)))
 gsub_dt <- function(g) if (g == "Global") sb else sb[region == g]
 
@@ -293,7 +303,7 @@ trend_row <- function(d, m, g) {
   if (uniqueN(d$station) < 10 || nrow(d) < 50) return(NULL)
   one <- function(rhs, spec) {
     if (m == "flag_rate") {
-      fit <- glm(as.formula(paste0("cbind(n_flagged, n_obs - n_flagged) ~ ", rhs)), data = d, family = quasibinomial())
+      fit <- glm(as.formula(paste0("cbind(n_flagged, n_tot - n_flagged) ~ ", rhs)), data = d, family = quasibinomial())
     } else fit <- lm(as.formula(paste0(m, " ~ ", rhs)), data = d, weights = d[[w]])
     ct <- lmtest::coeftest(fit, vcov. = sandwich::vcovCL(fit, cluster = d$station, type = "HC1"))
     b <- ct["op_years", 1]; s <- ct["op_years", 2]; tr <- if (m == "flag_rate") exp else identity

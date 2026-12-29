@@ -18,16 +18,17 @@
 #
 # This script replicates the Rmd cleaning chunk verbatim (same keep
 # list, same filter order, same derived columns) and overwrites
-# outdoor_final.RData. Built-in verification: row and region counts are
+# outdoor_final_all_sensors.RData. Step 00b writes outdoor_final.RData.
+# Built-in verification: row, sensor and region counts are
 # compared against the numbers recorded in the Rmd comments.
 #
-# Runtime: ~40-60 min (reads the 16 GB joined rds); needs plenty of RAM.
+# Runtime depends on storage and hardware (29.5 GB joined rds in this audit).
 # ============================================================
 
 suppressPackageStartupMessages(library(data.table))
 
-joined_rds <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_all_joined.rds"
-out_rdata  <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
+joined_rds <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_all_joined.rds")
+out_rdata  <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final_all_sensors.RData")
 
 say <- function(...) cat(sprintf("[%s] ", format(Sys.time(), "%H:%M:%S")),
                          paste0(..., collapse = ""), "\n")
@@ -82,7 +83,14 @@ say("Final rows (expect 452,143,148): ", format(n, big.mark = ","))
 print(table(outdoor_final$region))
 say("Expect: Africa 3,134,219 | CONUS 439,768,685 | India 2,798,734 | SouthAmerica 6,441,510")
 say("Sensors (expect 36,328): ", format(uniqueN(outdoor_final$station), big.mark = ","))
-if (n != 452143148L) warning("ROW COUNT MISMATCH vs paper - investigate before overwriting!")
+expected_regions <- c(Africa = 3134219L, CONUS = 439768685L,
+                      India = 2798734L, SouthAmerica = 6441510L)
+actual_regions <- table(outdoor_final$region)
+if (n != 452143148L || uniqueN(outdoor_final$station) != 36328L ||
+    !setequal(names(actual_regions), names(expected_regions)) ||
+    any(actual_regions[names(expected_regions)] != expected_regions)) {
+  stop("Dataset count MISMATCH vs paper; no output was overwritten.")
+}
 
 # --- derived columns, exactly as in the Rmd chunk ---
 outdoor_final[, pm25_cf1_avg := (get(a_col) + get(b_col)) / 2]
@@ -111,8 +119,11 @@ if (all(c("era5_t2m_c", "era5_td2m_c") %in% names(outdoor_final))) {
 # --- duplicate station-hour sanity check (review flag 5) ---
 ndup <- outdoor_final[, .N, by = .(station, datetime_utc)][N > 1L, .N]
 say("Duplicate (station, hour) pairs (expect 0): ", format(ndup, big.mark = ","))
-if (ndup > 0) warning("Duplicate station-hours present - investigate!")
+if (ndup > 0) stop("Duplicate station-hours present; no output was overwritten.")
 
 say("Saving: ", out_rdata)
-save(outdoor_final, file = out_rdata)
+tmp_output <- paste0(out_rdata, ".tmp")
+save(outdoor_final, file = tmp_output)
+if (!file.rename(tmp_output, out_rdata)) stop("Could not replace ", out_rdata)
+say("Run 00b_restrict_to_regions.R next to create the region-restricted outdoor_final.RData.")
 say("Done. Columns: ", paste(names(outdoor_final), collapse = ", "))

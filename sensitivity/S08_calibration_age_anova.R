@@ -39,13 +39,13 @@ suppressPackageStartupMessages({
   library(lmtest)
   library(ggplot2)
 })
-source("/Users/priyanka/Downloads/PurpleAir_EPA/repo_clean/epa_correction.R")  # [full EPA correction, Dec 2026]
+source("epa_correction.R")  # [full EPA correction, Dec 2026]
 
 args <- commandArgs(trailingOnly = TRUE)
 join_rdata <- if (length(args) >= 1) args[1] else
-  "/Users/priyanka/Downloads/PurpleAir_EPA/pa_epa_100m_join/pa_epa_joined_within_100m_2018_2025.RData"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/pa_epa_100m_join/pa_epa_joined_within_100m_2018_2025.RData")
 outdir <- if (length(args) >= 2) args[2] else
-  "/Users/priyanka/Downloads/PurpleAir_EPA/pa_epa_age_anova"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/pa_epa_age_anova")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
 K_FOLDS    <- 5L

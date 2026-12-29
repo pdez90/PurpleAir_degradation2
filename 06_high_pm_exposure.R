@@ -28,11 +28,11 @@ suppressPackageStartupMessages({
 # 0) PATHS / SETTINGS
 # ------------------------------------------------------------
 
-global_rdata  <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-climate_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
-transition_csv <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+global_rdata  <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+climate_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_koppen_timevarying.RData")
+transition_csv <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 
-OUT_DIR <- "/Users/priyanka/Downloads/PurpleAir_EPA/high_pm_future_degradation_combined"
+OUT_DIR <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/high_pm_future_degradation_combined")
 MODEL_DIR <- file.path(OUT_DIR, "models")
 FIG_DIR <- file.path(OUT_DIR, "figures")
 
@@ -91,6 +91,8 @@ fmt_p <- function(p) {
 # ------------------------------------------------------------
 # 1) LOAD HELPERS
 # ------------------------------------------------------------
+
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
 
 load_outdoor_object <- function(infile) {
   e <- new.env(parent = emptyenv())
@@ -234,6 +236,8 @@ make_daily_highpm <- function(infile, require_climate = FALSE) {
   dt[, op_hours := as.numeric(difftime(ts, first_ts, units = "hours"))]
   dt[, op_bin := floor(op_hours / BIN_W) * BIN_W]
 
+  first <- dt[, .(region = region[1L], first_ts = first_ts[1L]), by = station]
+
   dt <- dt[
     is.finite(op_bin) &
       op_bin >= DROP_H &
@@ -252,7 +256,7 @@ make_daily_highpm <- function(infile, require_climate = FALSE) {
     ab_abs = mean(abs_ab, na.rm = TRUE),
     ab_bias = mean(ab_bias, na.rm = TRUE),
     ab_rel = mean(ab_rel, na.rm = TRUE),
-    flagged_rate = mean(flagged, na.rm = TRUE),
+    n_rel = sum(is.finite(ab_rel)),
 
     pa_geos_abs = mean(pa_geos_abs, na.rm = TRUE),
     pa_geos_signed = mean(pa_geos_signed, na.rm = TRUE)
@@ -261,6 +265,13 @@ make_daily_highpm <- function(infile, require_climate = FALSE) {
   rm(dt, thr_dt)
   gc()
 
+  # hours with one failed channel count as flagged and in relative divergence (fault_hours.R)
+  fr <- fault_rows(first)
+  fr[, op_bin := floor(op_hours / BIN_W) * BIN_W]
+  daily <- add_fault_counts(daily, fr[op_bin >= DROP_H], c("station", "region", "op_bin"), n = "n",
+                            rel = "ab_rel", n_rel = "n_rel")
+  setnames(daily, c("n", "n_tot"), c("n_valid", "n"))   # n = hours with a known flag
+  daily[, flagged_rate := n_flagged / n]
   daily[, n_unflagged := n - n_flagged]
 
   if (require_climate) {
@@ -297,6 +308,14 @@ add_future_outcomes <- function(daily) {
 
   daily[, future_total_h := frollsum(
     shift(n, n = 1L, type = "lead"),
+    n = FUTURE_WINDOW,
+    align = "left",
+    na.rm = TRUE
+  ), by = station]
+
+  # valid hours only: the weight for the outcomes that failed-channel hours do not enter
+  daily[, future_valid_h := frollsum(
+    shift(n_valid, n = 1L, type = "lead"),
     n = FUTURE_WINDOW,
     align = "left",
     na.rm = TRUE
@@ -434,6 +453,7 @@ make_exposure_dt <- function(base_daily, thr, pw, analysis_group, group_var = "A
       op_bin,
       future_flagged_h,
       future_total_h,
+      future_valid_h,
       future_unflagged_h = future_total_h - future_flagged_h,
       future_flagged_rate,
       future_ab_abs,
@@ -604,7 +624,8 @@ fit_one_model_set <- function(dt_fit, outcome_key, outcome_var, outcome_label) {
         feols(
           form,
           data = dd,
-          weights = ~ future_total_h,
+          # hours that enter the outcome: failed-channel hours count only for relative divergence
+          weights = dd[[if (outcome_var == "future_ab_rel") "future_total_h" else "future_valid_h"]],
           notes = TRUE
         ),
         error = function(e) NULL
@@ -1601,8 +1622,8 @@ std_summary <- std_dt[
     median_signal = median(standardized_signal_abs, na.rm = TRUE),
     mean_signal = mean(standardized_signal_abs, na.rm = TRUE),
     pct_significant = mean(p_value < 0.05, na.rm = TRUE),
-    median_n_rows = median(n_rows, na.rm = TRUE),
-    median_n_stations = median(n_stations, na.rm = TRUE)
+    median_n_rows = as.numeric(median(n_rows, na.rm = TRUE)),
+    median_n_stations = as.numeric(median(n_stations, na.rm = TRUE))
   ),
   by = .(
     degradation_domain,
@@ -2094,8 +2115,8 @@ tab_s23_raw <- joint_summary[
     median_estimate = median(estimate, na.rm = TRUE),
     median_lwr = median(lwr, na.rm = TRUE),
     median_upr = median(upr, na.rm = TRUE),
-    median_n_rows = median(n_rows, na.rm = TRUE),
-    median_n_sensors = median(n_stations, na.rm = TRUE)
+    median_n_rows = as.numeric(median(n_rows, na.rm = TRUE)),
+    median_n_sensors = as.numeric(median(n_stations, na.rm = TRUE))
   ),
   by = .(
     `Analysis type` = analysis_type,
@@ -2227,11 +2248,11 @@ suppressPackageStartupMessages({
 # 0) PATHS / SETTINGS
 # ------------------------------------------------------------
 
-global_rdata  <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-climate_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
-transition_csv <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+global_rdata  <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+climate_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_koppen_timevarying.RData")
+transition_csv <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 
-OUTDIR <- "/Users/priyanka/Downloads/PurpleAir_EPA/combined_lifecycle_highpm_degradation"
+OUTDIR <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/combined_lifecycle_highpm_degradation")
 FIGDIR <- file.path(OUTDIR, "figures")
 MODELDIR <- file.path(OUTDIR, "models")
 
@@ -2331,6 +2352,8 @@ theme_pub <- theme_bw(base_size = 11) +
 # ------------------------------------------------------------
 # 1) LOAD HELPERS
 # ------------------------------------------------------------
+
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
 
 load_outdoor_object <- function(infile) {
   e <- new.env(parent = emptyenv())
@@ -2513,11 +2536,20 @@ make_daily_dataset <- function(infile, require_climate = FALSE) {
     rh_div = pa_rh - era5_rh
   )]
 
+  # [fix Dec 2026] drop the columns nothing below uses, before the filter copies the table.
+  # The full-width copy needed about 200 GB and the process was killed. Same rows and values.
+  drop_cols <- intersect(c(geos_col, temp_col, rh_col, era5_temp_col, era5_rh_col, "geos_pm", "pa_temp", "pa_rh",
+                           "era5_temp", "era5_rh", "pm_a", "pm_b", "thr85_ab_rel"), names(dt))
+  dt[, (drop_cols) := NULL]
+  rm(drop_cols); gc()
+
   setorder(dt, station, ts)
   dt[, first_ts := ts[1L], by = station]
   dt[, op_hours := as.numeric(difftime(ts, first_ts, units = "hours"))]
   dt[, op_bin := floor(op_hours / BIN_W) * BIN_W]
   dt[, date := as.IDate(ts)]
+
+  first <- dt[, .(region = region[1L], first_ts = first_ts[1L]), by = station]
 
   dt <- dt[is.finite(op_bin) & op_bin >= DROP_H]
 
@@ -2532,7 +2564,7 @@ make_daily_dataset <- function(infile, require_climate = FALSE) {
     ab_abs = mean(abs_ab, na.rm = TRUE),
     ab_bias = mean(ab_bias, na.rm = TRUE),
     ab_rel = mean(ab_rel, na.rm = TRUE),
-    flagged_rate = mean(flagged, na.rm = TRUE),
+    n_rel = sum(is.finite(ab_rel)),
 
     pa_geos_abs = mean(pm_geos_abs, na.rm = TRUE),
     pa_geos_signed = mean(pm_geos_signed, na.rm = TRUE),
@@ -2542,16 +2574,26 @@ make_daily_dataset <- function(infile, require_climate = FALSE) {
 
   station_life <- dt[, .(
     region = region[1L],
-    first_ts = min(ts, na.rm = TRUE),
+    first_ts = first_ts[1L],   # the first valid hour, before the first days are dropped
     last_ts = max(ts, na.rm = TRUE),
     max_op_hours = max(op_hours, na.rm = TRUE),
     max_op_years = max(op_hours, na.rm = TRUE) / (24 * 365.25),
     n_obs = .N
   ), by = station]
 
+  station_life <- use_last_report(station_life)   # dropout = last PM2.5 reading in either channel
+  station_life[, max_op_years := max_op_hours / (24 * 365.25)]
+
   rm(dt, station_cut)
   gc()
 
+  # hours with one failed channel count as flagged and in relative divergence (fault_hours.R)
+  fr <- fault_rows(first)
+  fr[, op_bin := floor(op_hours / BIN_W) * BIN_W]
+  daily <- add_fault_counts(daily, fr[op_bin >= DROP_H], c("station", "region", "op_bin"), n = "n",
+                            rel = "ab_rel", n_rel = "n_rel")
+  setnames(daily, c("n", "n_tot"), c("n_valid", "n"))   # n = hours with a known flag
+  daily[, flagged_rate := n_flagged / n]
   daily[, n_unflagged := n - n_flagged]
 
   if (require_climate) {
@@ -2594,6 +2636,14 @@ add_future_outcomes <- function(daily) {
 
   daily[, future_total_h := frollsum(
     shift(n, n = 1L, type = "lead"),
+    n = FUTURE_WINDOW,
+    align = "left",
+    na.rm = TRUE
+  ), by = station]
+
+  # valid hours only: the weight for the outcomes that failed-channel hours do not enter
+  daily[, future_valid_h := frollsum(
+    shift(n_valid, n = 1L, type = "lead"),
     n = FUTURE_WINDOW,
     align = "left",
     na.rm = TRUE
@@ -2698,6 +2748,7 @@ make_exposure_dt <- function(base_daily, thr, pw, analysis_group, group_var) {
       op_bin,
       future_flagged_h,
       future_total_h,
+      future_valid_h,
       future_unflagged_h = future_total_h - future_flagged_h,
       future_flagged_rate,
       future_ab_abs,
@@ -2862,7 +2913,8 @@ fit_one_model_set <- function(dt_fit, outcome_key, outcome_var, outcome_label) {
         feols(
           form,
           data = dt_fit,
-          weights = ~ future_total_h
+          # hours that enter the outcome: failed-channel hours count only for relative divergence
+          weights = dt_fit[[if (outcome_var == "future_ab_rel") "future_total_h" else "future_valid_h"]]
         ),
         error = function(e) NULL
       )
@@ -3247,7 +3299,7 @@ run_lifecycle_analysis <- function(daily, station_life, label = "global_region")
     cum_flagged_prop = cumsum(flagged_n) / cumsum(total_n)
   ), by = station]
 
-  station_max <- station_life[, .(station, region, max_op_hours, event_offline)]
+  station_max <- station_life[, .(station, region, max_obs_hours, event_offline)]   # age at the last hour with a known flag
 
   effective_thresholds <- rbindlist(lapply(EFFECTIVE_THRESHOLDS, function(thr) {
     crossing <- flag_bin[
@@ -3260,12 +3312,12 @@ run_lifecycle_analysis <- function(daily, station_life, label = "global_region")
 
     out[, enough_followup_after_cross := fifelse(
       is.finite(first_cross_hours),
-      (max_op_hours - first_cross_hours) >= MIN_POST_HOURS_EFFECTIVE,
+      (max_obs_hours - first_cross_hours) >= MIN_POST_HOURS_EFFECTIVE,
       FALSE
     )]
 
     out[, `:=`(
-      time_to_degrade_hours = fifelse(enough_followup_after_cross, first_cross_hours, max_op_hours),
+      time_to_degrade_hours = fifelse(enough_followup_after_cross, first_cross_hours, max_obs_hours),
       event_degrade = fifelse(enough_followup_after_cross, 1L, 0L),
       threshold = thr
     )]

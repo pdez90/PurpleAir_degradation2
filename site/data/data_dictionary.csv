@@ -17,8 +17,8 @@ region_restriction_dropped.csv,sensors,The number of sensors left out.
 map_cells_1deg.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 map_cells_1deg.csv,lon_cell,"The western edge of the cell, in degrees longitude."
 map_cells_1deg.csv,lat_cell,"The southern edge of the cell, in degrees latitude."
-map_cells_1deg.csv,sensors,The number of sensors in the cell. It is left blank when there are fewer than 10.
-map_cells_1deg.csv,sensors_label,"The count shown on the map, which reads 1-9 when there are fewer than 10 sensors."
+map_cells_1deg.csv,sensors,The number of sensors in the cell.
+map_cells_1deg.csv,sensors_label,"The same count, as text."
 first_seen_by_month.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 first_seen_by_month.csv,year,Calendar year.
 first_seen_by_month.csv,month,"Calendar month, from 1 (January) to 12 (December)."
@@ -32,12 +32,12 @@ age_trends.csv,slope_per_year,"The change per year of age, in the measure's own 
 age_trends.csv,lwr,"The lower end of the 95% confidence interval, allowing for repeated measurements from the same sensor."
 age_trends.csv,upr,"The upper end of the 95% confidence interval, allowing for repeated measurements from the same sensor."
 age_trends.csv,p,"The two-sided p-value, allowing for repeated measurements from the same sensor."
-age_trends.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+age_trends.csv,sensors,The number of sensors behind the result. Estimates based on fewer than 10 sensors are not shown.
 age_curves.csv,grouping,"How the sensors are grouped. Options are region, Köppen-Geiger climate zone (1991–2020, using only sensors that stayed in one zone), region by climate zone, and the fixed panel."
 age_curves.csv,group,"The region, climate zone or region-by-climate-zone combination."
 age_curves.csv,metric,"The measure, coded as in the age-slope table. Flagged hours are a fraction here, so multiply by 100 for a percentage."
 age_curves.csv,age_years,Sensor age in years since the first observation.
-age_curves.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+age_curves.csv,sensors,The number of sensors behind the result. Estimates based on fewer than 10 sensors are not shown.
 age_curves.csv,mean_30day,The average across sensors at this age.
 age_curves.csv,mean_12month_centred,"A 12-month moving average centred on this age, which smooths out the seasonal cycle. It is blank near the start and end of the curve."
 survival_curves.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
@@ -46,14 +46,14 @@ survival_curves.csv,still_reporting,"The share of sensors still reporting, from 
 survival_curves.csv,at_risk,The number of sensors still reporting at this age.
 survival_medians.csv,grouping,"How the sensors are grouped. Options are region, Köppen-Geiger climate zone (1991–2020, using only sensors that stayed in one zone), region by climate zone, and the fixed panel."
 survival_medians.csv,group,"The region, climate zone or region-by-climate-zone combination."
-survival_medians.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+survival_medians.csv,sensors,The number of sensors behind the result. Estimates based on fewer than 10 sensors are not shown.
 survival_medians.csv,went_offline,Sensors that stopped reporting during the study period.
 survival_medians.csv,median_years,The age in years by which half had stopped. It is blank if more than half were still reporting at the end.
 survival_medians.csv,median_lwr,The lower end of the 95% confidence interval.
 survival_medians.csv,median_upr,The upper end of the 95% confidence interval. It is blank if that age was not reached during the study.
 time_to_flagged_rate.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 time_to_flagged_rate.csv,flagged_rate_threshold,"The threshold, as a share of hours. For example, 0.05 means 5% of hours flagged."
-time_to_flagged_rate.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+time_to_flagged_rate.csv,sensors,The number of sensors behind the result. Estimates based on fewer than 10 sensors are not shown.
 time_to_flagged_rate.csv,reached_threshold,The number of sensors that reached the threshold.
 time_to_flagged_rate.csv,median_years,The age in years by which an estimated half of the sensors had reached it. This is a Kaplan-Meier estimate that treats sensors that stopped reporting as censored. It is blank if the estimated share stayed below half during the study.
 time_to_flagged_rate.csv,median_lwr,The lower end of the 95% confidence interval.
@@ -62,11 +62,11 @@ recovery.csv,region,"The study region: CONUS (the contiguous United States), Ind
 recovery.csv,persistently_degraded,Sensors with a lasting period of channel disagreement.
 recovery.csv,recovered,Sensors that met all three recovery thresholds for 180 days.
 recovery.csv,intermittently_degraded,Sensors that met neither the recovery rule nor the permanent-degradation rule. They moved in and out of the degraded range.
-recovery.csv,permanently_degraded,Sensors that stayed degraded and did not recover while we observed them.
-recovery.csv,median_onset_years,"The typical sensor age, in years, when the lasting disagreement began."
+recovery.csv,permanently_degraded,"Sensors for which at least two measures were above their degradation thresholds in at least 80% of the hours reported after the onset, with no recovery while the sensor was observed. This does not mean irreversible failure, and the share of sensors classed this way depends on how long they were followed after the onset."
+recovery.csv,median_onset_years,"The median sensor age, in years, when the lasting disagreement began, across all persistently degraded sensors."
 dropout_hazard_ratios.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 dropout_hazard_ratios.csv,measure,The early-life measure being tested.
-dropout_hazard_ratios.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+dropout_hazard_ratios.csv,sensors,The number of sensors behind the result. Estimates based on fewer than 10 sensors are not shown.
 dropout_hazard_ratios.csv,went_offline,Sensors that later stopped reporting.
 dropout_hazard_ratios.csv,hr_per_iqr,The hazard ratio for a rise in the measure equal to its interquartile range. Values above 1 mean earlier dropout.
 dropout_hazard_ratios.csv,hr_per_iqr_lwr,The lower end of the 95% confidence interval.
@@ -78,7 +78,7 @@ dropout_hazard_ratios.csv,p,"The two-sided p-value, allowing for repeated measur
 exposure_bands.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 exposure_bands.csv,band,"The exposure band, in µg/m³-days of PM2.5 above 35 µg/m³ over the previous 28 days."
 exposure_bands.csv,sensor_days,The number of sensor-days in the band.
-exposure_bands.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+exposure_bands.csv,sensors,The number of sensors behind the result. Estimates based on fewer than 10 sensors are not shown.
 exposure_bands.csv,mean_abs_next7,"The average channel disagreement |A−B| over the following 7 days, in µg/m³."
 exposure_bands.csv,lwr,"The lower end of the 95% confidence interval, allowing for repeated measurements from the same sensor."
 exposure_bands.csv,upr,"The upper end of the 95% confidence interval, allowing for repeated measurements from the same sensor."
@@ -98,7 +98,7 @@ highpm_joint_models.csv,lwr,"The lower end of the 95% confidence interval, allow
 highpm_joint_models.csv,upr,"The upper end of the 95% confidence interval, allowing for repeated measurements from the same sensor."
 highpm_joint_models.csv,p,"The two-sided p-value, allowing for repeated measurements from the same sensor."
 highpm_joint_models.csv,sensor_days,The number of sensor-days used.
-highpm_joint_models.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+highpm_joint_models.csv,sensors,The number of sensors behind the result. Estimates based on fewer than 10 sensors are not shown.
 highpm_all_regions_models.csv,outcome,What is measured over the following week.
 highpm_all_regions_models.csv,model,Which exposures the model includes.
 highpm_all_regions_models.csv,exposure,The exposure the estimate refers to.
@@ -110,7 +110,7 @@ highpm_all_regions_models.csv,estimate,The estimated effect.
 highpm_all_regions_models.csv,lwr,"The lower end of the 95% confidence interval, allowing for repeated measurements from the same sensor."
 highpm_all_regions_models.csv,upr,"The upper end of the 95% confidence interval, allowing for repeated measurements from the same sensor."
 highpm_all_regions_models.csv,p,"The two-sided p-value, allowing for repeated measurements from the same sensor."
-highpm_all_regions_models.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+highpm_all_regions_models.csv,sensors,The number of sensors behind the result. Estimates based on fewer than 10 sensors are not shown.
 wildfire_season.csv,stratum,The part of the country and the season.
 wildfire_season.csv,outcome,What is measured over the following week.
 wildfire_season.csv,exposure,The exposure and the size of change the estimate refers to.
@@ -118,14 +118,14 @@ wildfire_season.csv,estimate,The estimated effect.
 wildfire_season.csv,lwr,"The lower end of the 95% confidence interval, allowing for repeated measurements from the same sensor."
 wildfire_season.csv,upr,"The upper end of the 95% confidence interval, allowing for repeated measurements from the same sensor."
 wildfire_season.csv,p,"The two-sided p-value, allowing for repeated measurements from the same sensor."
-wildfire_season.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+wildfire_season.csv,sensors,The number of sensors behind the result. Estimates based on fewer than 10 sensors are not shown.
 calibration_bias_by_age.csv,age_bin,Sensor age in years since the first valid observation. 5+ means five years or older.
 calibration_bias_by_age.csv,calibration,"Which correction is applied. The EPA national correction is the fixed U.S. equation, and the static fit is a correction fitted once to sensors of all ages."
 calibration_bias_by_age.csv,bias,"The average of corrected PurpleAir minus the monitor, in µg/m³."
 calibration_bias_by_age.csv,lwr,"The lower end of the 95% confidence interval, allowing for repeated measurements from the same sensor."
 calibration_bias_by_age.csv,upr,"The upper end of the 95% confidence interval, allowing for repeated measurements from the same sensor."
 calibration_bias_by_age.csv,p,"The two-sided p-value, allowing for repeated measurements from the same sensor."
-calibration_bias_by_age.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+calibration_bias_by_age.csv,sensors,The number of sensors behind the result. Estimates based on fewer than 10 sensors are not shown.
 calibration_bias_by_age.csv,mean_epa,"The average monitor reading in the age group, in µg/m³."
 calibration_bias_by_age.csv,bias_pct_of_mean,The bias as a percentage of the average monitor reading.
 calibration_coefficients_by_age.csv,age_bin,Sensor age in years since the first valid observation. 5+ means five years or older.
@@ -154,6 +154,15 @@ calibration_sample_by_age.csv,mean_epa,"The average monitor reading, in µg/m³.
 calibration_sample_by_age.csv,mean_pa,"The average uncorrected PurpleAir cf_1 reading, in µg/m³."
 calibration_variance.csv,component,The source of error.
 calibration_variance.csv,pct_of_residual_variance,"The share of the remaining error, in percent, that this source accounts for."
+permanent_summary.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
+permanent_summary.csv,permanently_degraded,"Sensors for which at least two measures were above their degradation thresholds in at least 80% of the hours reported after the onset, with no recovery while the sensor was observed. This does not mean irreversible failure, and the share of sensors classed this way depends on how long they were followed after the onset."
+permanent_summary.csv,with_change_point,"How many of them also showed a likely change point, a statistical break in the record."
+permanent_summary.csv,median_onset_age_years,"The median sensor age, in years, when the lasting disagreement began."
+permanent_summary.csv,median_years_reporting,"The median sensor age, in years, at the last observation in the analysis."
+permanent_summary.csv,median_years_after_onset,"The median time, in years, from the onset to the last observation."
+permanently_degraded_sensors.csv,purpleair_sensor_index,The sensor's public PurpleAir index number.
+permanently_degraded_sensors.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
+permanently_degraded_sensors.csv,class,"Permanently degraded means that at least two measures were above their degradation thresholds in at least 80% of the hours reported after the onset, with no recovery while the sensor was observed. This does not mean irreversible failure, and the share of sensors classed this way depends on how long they were followed after the onset. A change point means a likely statistical break in the record was also found."
 degraded_sensors_by_cell.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 degraded_sensors_by_cell.csv,lon_cell,"West edge of the 1-degree cell (longitude, degrees)."
 degraded_sensors_by_cell.csv,lat_cell,"South edge of the 1-degree cell (latitude, degrees)."
@@ -162,7 +171,7 @@ degraded_sensors_by_cell.csv,degraded_sensors,Permanently degraded sensors in th
 degraded_sensors_by_cell.csv,degraded_pct,"Permanently degraded sensors as a share of all sensors in the cell, in percent."
 spatial_morans_I.csv,measure,The yearly change being compared between neighbours.
 spatial_morans_I.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
-spatial_morans_I.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+spatial_morans_I.csv,sensors,The number of sensors behind the result. Estimates based on fewer than 10 sensors are not shown.
 spatial_morans_I.csv,morans_I,Moran's I with the 8 nearest neighbours.
 spatial_morans_I.csv,expected_if_random,The average value when sensor positions are shuffled at random.
 spatial_morans_I.csv,p_value,The share of 499 random shuffles that gave a value at least this large.
@@ -173,7 +182,7 @@ spatial_correlogram.csv,distance_band_km,"The distance between the two sensors o
 spatial_correlogram.csv,morans_I,Moran's I for pairs in this distance band.
 spatial_correlogram.csv,pairs_used,The number of sensor pairs used.
 spatial_degraded_clustering.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
-spatial_degraded_clustering.csv,permanently_degraded_sensors,The number of permanently degraded sensors.
+spatial_degraded_clustering.csv,permanently_degraded_sensors,The number of permanently degraded sensors with a known location.
 spatial_degraded_clustering.csv,all_sensors,All sensors in the region.
 spatial_degraded_clustering.csv,median_distance_to_nearest_degraded_km,"The typical distance from a degraded sensor to the nearest other degraded sensor, in km."
 spatial_degraded_clustering.csv,same_for_random_sensors_km,The same distance for randomly chosen sensors.
@@ -183,7 +192,7 @@ spatial_degraded_clustering.csv,p_value_closer_than_random,The share of 499 rand
 spatial_cells_1deg.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."
 spatial_cells_1deg.csv,lon_cell,"The western edge of the cell, in degrees longitude."
 spatial_cells_1deg.csv,lat_cell,"The southern edge of the cell, in degrees latitude."
-spatial_cells_1deg.csv,sensors,The number of sensors behind the result. Results based on fewer than 10 sensors are not shown.
+spatial_cells_1deg.csv,sensors,The number of sensors behind the result. Estimates based on fewer than 10 sensors are not shown.
 spatial_cells_1deg.csv,median_abs_slope_per_year,"The median yearly change in |A−B|, in µg/m³ per year."
 spatial_cells_1deg.csv,median_flagged_slope_per_year,The median yearly change in the share of flagged hours.
 seasonal_wave.csv,region,"The study region: CONUS (the contiguous United States), India, Africa or South America, or all four together."

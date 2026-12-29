@@ -29,7 +29,7 @@ from scipy import sparse
 from scipy.spatial import cKDTree
 from scipy.stats import norm, rankdata
 
-ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/Downloads/PurpleAir_EPA")
+ROOT = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("PA_ROOT", os.path.expanduser("~/Downloads/PurpleAir_EPA"))
 OUT = os.path.join(ROOT, "spatial_autocorrelation_robust"); os.makedirs(OUT, exist_ok=True)
 MIN_YEARS, K, NPERM, SEED, MIN_CELL = 1.0, 8, 499, 20261202, 10
 BANDS = [(0, 1), (1, 5), (5, 20), (20, 50), (50, 200), (200, 1000)]
