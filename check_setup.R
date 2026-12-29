@@ -1,7 +1,7 @@
 # check_setup.R -- run before the pipeline. Reads nothing large; takes seconds.
 #   Rscript check_setup.R
-ROOT <- "/Users/priyanka/Downloads/PurpleAir_EPA"
-EXT  <- "/Users/priyanka/Downloads/PA_EPA"
+ROOT <- Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")
+EXT  <- Sys.getenv("PA_REFERENCE_ROOT", "/Users/priyanka/Downloads/PA_EPA")
 ok <- TRUE
 say <- function(pass, msg) { cat(sprintf("  [%s] %s\n", if (pass) " OK " else "MISSING", msg)); if (!pass) ok <<- FALSE }
 
@@ -32,3 +32,5 @@ say(file.exists(file.path(EXT, "koppen_geiger_tif", "legend.txt")), "koppen_geig
 free <- tryCatch(system(sprintf("df -g '%s' | tail -1 | awk '{print $4}'", ROOT), intern = TRUE), error = function(e) NA)
 cat("\nFree disk on data volume:", free, "GB\n")
 cat(if (ok) "\nREADY.\n" else "\nNOT READY - fix the MISSING items above.\n")
+
+if (!ok) quit(status = 1L)

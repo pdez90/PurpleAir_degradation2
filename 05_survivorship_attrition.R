@@ -34,15 +34,17 @@ suppressPackageStartupMessages({
   library(patchwork)
 })
 
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
+
 # ------------------------------------------------------------
 # 0) PATHS / SETTINGS
 # ------------------------------------------------------------
 
-global_rdata  <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-climate_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
-koppen_transition_csv <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+global_rdata  <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+climate_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_koppen_timevarying.RData")
+koppen_transition_csv <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 
-outdir <- "/Users/priyanka/Downloads/PurpleAir_EPA/survivorship_landmark_UPDATED"
+outdir <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/survivorship_landmark_UPDATED")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
 early_cut <- 10000
@@ -302,6 +304,13 @@ make_station_life <- function(dt, label = "dataset") {
     n_obs = .N
   ), by = station]
 
+  # A sensor has stopped when it no longer sends PM2.5 at all, not when its hours stop passing
+  # the filters. max_op_hours is the age at the last report; max_obs_hours is the age at the
+  # last hour whose flag is known, which is where the time to 5% or 10% flagged is censored.
+  out <- use_last_report(out)
+  study_end <- max(out$last_ts, na.rm = TRUE)
+  out[, max_op_years := max_op_hours / (24 * 365.25)]
+
   out[, event_offline := fifelse(
     last_ts < study_end - censor_buffer_days * 24 * 3600,
     1L,
@@ -336,10 +345,19 @@ add_early_metrics <- function(dt, station_life, label = "dataset") {
       early_ab_bias = mean(ab_bias, na.rm = TRUE),
       early_ab_rel = mean(ab_rel, na.rm = TRUE),
       early_flagged_ab = mean(flagged_ab, na.rm = TRUE),
-      early_n_obs = .N
+      early_n_obs = .N,
+      early_n_flagged = sum(flagged_ab, na.rm = TRUE),
+      early_n_rel = sum(is.finite(ab_rel))
     ),
     by = station
   ]
+
+  fr <- fault_rows(station_life[, .(station, first_ts)])[op_hours <= early_cut]
+  early <- add_fault_counts(early, fr, "station", n = "early_n_obs", flagged = "early_n_flagged",
+                            rel = "early_ab_rel", n_rel = "early_n_rel")
+  early[, early_flagged_ab := early_n_flagged / n_tot]
+  early[, c("early_n_flagged", "early_n_rel", "n_tot") := NULL]
+  setnames(early, "n_fault", "early_n_fault")
 
   out <- merge(station_life, early, by = "station", all.x = TRUE)
 
@@ -380,7 +398,7 @@ make_sens_bin <- function(dt, station_life, label = "dataset") {
     ab_abs = mean(ab_abs, na.rm = TRUE),
     ab_bias = mean(ab_bias, na.rm = TRUE),
     ab_rel = mean(ab_rel, na.rm = TRUE),
-    flagged_ab = mean(flagged_ab, na.rm = TRUE),
+    n_rel = sum(is.finite(ab_rel)),
     n_flagged_ab = sum(flagged_ab, na.rm = TRUE)
   ), by = .(
     station,
@@ -391,9 +409,16 @@ make_sens_bin <- function(dt, station_life, label = "dataset") {
     op_bin
   )]
 
+  id_vars <- c("station", "region", "climate_zone", "climate_desc", "climate_label")
+  fr <- fault_rows(station_life[, c(id_vars, "first_ts"), with = FALSE])
+  fr[, op_bin := floor(op_hours / bin_w) * bin_w]
+  out <- add_fault_counts(out, fr, c(id_vars, "op_bin"), flagged = "n_flagged_ab",
+                          rel = "ab_rel", n_rel = "n_rel")
+  out[, flagged_ab := n_flagged_ab / n_tot]
+
   out <- merge(
     out,
-    station_life[, .(station, life_group, max_op_hours, event_offline)],
+    station_life[, .(station, life_group, max_op_hours, max_obs_hours, event_offline)],
     by = "station",
     all.x = TRUE
   )
@@ -602,11 +627,29 @@ compute_prefailure <- function(dt, station_life, label = "dataset") {
       ab_abs = mean(ab_abs, na.rm = TRUE),
       ab_bias = mean(ab_bias, na.rm = TRUE),
       ab_rel = mean(ab_rel, na.rm = TRUE),
-      flagged_ab = mean(flagged_ab, na.rm = TRUE),
+      n_flagged = sum(flagged_ab, na.rm = TRUE),
+      n_rel = sum(is.finite(ab_rel)),
       n_obs = .N
     ),
     by = .(station, region, climate_label, period_flag)
   ]
+
+  fr <- fault_rows(station_life[event_offline == 1L, .(station, region, climate_label, first_ts, last_ts)])
+  fr[, time_to_end_days := as.numeric(difftime(last_ts, ts, units = "days"))]
+  fr[, period_flag := fifelse(
+    time_to_end_days <= pre_window_days,
+    "last30",
+    fifelse(
+      time_to_end_days > baseline_end_days &
+        time_to_end_days <= baseline_start_days,
+      "baseline30_180",
+      NA_character_
+    )
+  )]
+  prefail_station <- add_fault_counts(prefail_station, fr[!is.na(period_flag)],
+                                      c("station", "region", "climate_label", "period_flag"),
+                                      rel = "ab_rel", n_rel = "n_rel")
+  prefail_station[, flagged_ab := n_flagged / n_tot]
 
   prefail_long <- melt(
     prefail_station,
@@ -831,7 +874,7 @@ save_effective_lifetime <- function(sens_bin, station_life, label, strat_var = "
 
   flag_bin <- sens_bin[, .(
     flagged_n = sum(n_flagged_ab, na.rm = TRUE),
-    total_n = sum(n_obs, na.rm = TRUE)
+    total_n = sum(n_tot, na.rm = TRUE)
   ), by = .(station, op_bin)]
 
   setorder(flag_bin, station, op_bin)
@@ -844,7 +887,7 @@ save_effective_lifetime <- function(sens_bin, station_life, label, strat_var = "
 
   station_base <- station_life[, .(
     station,
-    max_op_hours,
+    max_obs_hours,
     event_offline,
     group_value = get(strat_var)
   )]
@@ -860,12 +903,12 @@ save_effective_lifetime <- function(sens_bin, station_life, label, strat_var = "
 
     out[, enough_followup_after_cross := fifelse(
       is.finite(first_cross_hours),
-      (max_op_hours - first_cross_hours) >= min_post_hours_effective,
+      (max_obs_hours - first_cross_hours) >= min_post_hours_effective,
       FALSE
     )]
 
     out[, `:=`(
-      time_to_degrade_hours = fifelse(enough_followup_after_cross, first_cross_hours, max_op_hours),
+      time_to_degrade_hours = fifelse(enough_followup_after_cross, first_cross_hours, max_obs_hours),
       event_degrade = fifelse(enough_followup_after_cross, 1L, 0L),
       threshold = thr
     )]
@@ -1484,7 +1527,7 @@ fwrite(survival_status_region, file.path(tabledir, "survival_status_by_region.cs
 make_docx_table(
   survival_status_region_word,
   "Table S. Survivorship status by region",
-  "Offline status was defined using the final PurpleAir observation. Sensors whose last valid observation occurred within 7 days of the study end date were treated as right-censored. Landmark eligible sensors survived beyond 10,000 operational hours.",
+  "Offline status was defined using the last hour with a PM2.5 reading in either channel. Sensors whose last reading occurred within 7 days of the study end date were treated as right-censored. Landmark eligible sensors survived beyond 10,000 operational hours.",
   file.path(tabledir, "word_table_survival_status_by_region.docx")
 )
 

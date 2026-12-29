@@ -1,17 +1,17 @@
 stratum,outcome,exposure,estimate,lwr,upr,p,sensors
-"Eastern CONUS, fire season (June to October)",Next-week |A−B| (µg/m³),"Total exposure, per 100 µg/m³-days",19.824,14.816,24.831,9.4983e-15,8651
-"Eastern CONUS, fire season (June to October)",Next-week |A−B| (µg/m³),"Sharpest spike, per 10 µg/m³",-1.9608,-2.7534,-1.1683,1.2598e-06,8651
-"Eastern CONUS, fire season (June to October)",Next-week share of flagged hours,"Total exposure, per 100 µg/m³-days",0.058886,0.044623,0.073148,6.6529e-16,8651
-"Eastern CONUS, fire season (June to October)",Next-week share of flagged hours,"Sharpest spike, per 10 µg/m³",-0.0060979,-0.0084288,-0.0037671,2.9968e-07,8651
-"Western CONUS, fire season (June to October)",Next-week |A−B| (µg/m³),"Total exposure, per 100 µg/m³-days",2.7476,1.607,3.8882,2.3587e-06,21071
-"Western CONUS, fire season (June to October)",Next-week |A−B| (µg/m³),"Sharpest spike, per 10 µg/m³",-0.29579,-0.53831,-0.053279,0.016829,21071
-"Western CONUS, fire season (June to October)",Next-week share of flagged hours,"Total exposure, per 100 µg/m³-days",0.0072272,0.004985,0.0094693,2.708e-10,21071
-"Western CONUS, fire season (June to October)",Next-week share of flagged hours,"Sharpest spike, per 10 µg/m³",-0.001111,-0.0016224,-0.00059956,2.0739e-05,21071
-"Eastern CONUS, rest of the year",Next-week |A−B| (µg/m³),"Total exposure, per 100 µg/m³-days",21.65,15.631,27.669,1.9321e-12,8208
-"Eastern CONUS, rest of the year",Next-week |A−B| (µg/m³),"Sharpest spike, per 10 µg/m³",-1.401,-2.228,-0.57406,0.00090218,8208
-"Eastern CONUS, rest of the year",Next-week share of flagged hours,"Total exposure, per 100 µg/m³-days",0.071347,0.048949,0.093744,4.4948e-10,8208
-"Eastern CONUS, rest of the year",Next-week share of flagged hours,"Sharpest spike, per 10 µg/m³",-0.004629,-0.0079359,-0.001322,0.0060911,8208
-"Western CONUS, rest of the year",Next-week |A−B| (µg/m³),"Total exposure, per 100 µg/m³-days",19.468,17.073,21.864,9.1607e-57,19952
-"Western CONUS, rest of the year",Next-week |A−B| (µg/m³),"Sharpest spike, per 10 µg/m³",-1.0642,-1.4615,-0.66693,1.5331e-07,19952
-"Western CONUS, rest of the year",Next-week share of flagged hours,"Total exposure, per 100 µg/m³-days",0.051764,0.044411,0.059117,4.1437e-43,19952
-"Western CONUS, rest of the year",Next-week share of flagged hours,"Sharpest spike, per 10 µg/m³",-0.0024477,-0.003654,-0.0012414,6.9988e-05,19952
+"Eastern CONUS, fire season (June to October)",Next-week |A−B| (µg/m³),"Total exposure, per 100 µg/m³-days",19.779,14.839,24.719,4.7337e-15,8653
+"Eastern CONUS, fire season (June to October)",Next-week |A−B| (µg/m³),"Sharpest spike, per 10 µg/m³",-1.9462,-2.7295,-1.1629,1.1361e-06,8653
+"Eastern CONUS, fire season (June to October)",Next-week share of flagged hours,"Total exposure, per 100 µg/m³-days",0.056105,0.041601,0.070609,3.7624e-14,8653
+"Eastern CONUS, fire season (June to October)",Next-week share of flagged hours,"Sharpest spike, per 10 µg/m³",-0.0038766,-0.0062616,-0.0014916,0.0014485,8653
+"Western CONUS, fire season (June to October)",Next-week |A−B| (µg/m³),"Total exposure, per 100 µg/m³-days",2.7148,1.5741,3.8555,3.1079e-06,21075
+"Western CONUS, fire season (June to October)",Next-week |A−B| (µg/m³),"Sharpest spike, per 10 µg/m³",-0.2844,-0.52691,-0.041888,0.021541,21075
+"Western CONUS, fire season (June to October)",Next-week share of flagged hours,"Total exposure, per 100 µg/m³-days",0.0037735,0.001484,0.006063,0.0012381,21075
+"Western CONUS, fire season (June to October)",Next-week share of flagged hours,"Sharpest spike, per 10 µg/m³",0.00011841,-0.00042345,0.00066026,0.66844,21075
+"Eastern CONUS, rest of the year",Next-week |A−B| (µg/m³),"Total exposure, per 100 µg/m³-days",21.607,15.6,27.614,1.9387e-12,8211
+"Eastern CONUS, rest of the year",Next-week |A−B| (µg/m³),"Sharpest spike, per 10 µg/m³",-1.3845,-2.2119,-0.557,0.0010448,8211
+"Eastern CONUS, rest of the year",Next-week share of flagged hours,"Total exposure, per 100 µg/m³-days",0.061384,0.039061,0.083708,7.2626e-08,8211
+"Eastern CONUS, rest of the year",Next-week share of flagged hours,"Sharpest spike, per 10 µg/m³",-0.00059401,-0.0038809,0.0026929,0.72319,8211
+"Western CONUS, rest of the year",Next-week |A−B| (µg/m³),"Total exposure, per 100 µg/m³-days",19.444,17.05,21.837,1.0168e-56,19953
+"Western CONUS, rest of the year",Next-week |A−B| (µg/m³),"Sharpest spike, per 10 µg/m³",-1.0507,-1.4479,-0.6535,2.1822e-07,19953
+"Western CONUS, rest of the year",Next-week share of flagged hours,"Total exposure, per 100 µg/m³-days",0.041884,0.034419,0.049349,4.7731e-28,19953
+"Western CONUS, rest of the year",Next-week share of flagged hours,"Sharpest spike, per 10 µg/m³",0.0020192,0.00075151,0.0032868,0.0017991,19953

@@ -11,10 +11,12 @@
 # Same row filters as the S06 "calendar window, drop all-flagged" model.
 #
 # For every band:
-#   mean_abs        mean of next-7-day |A-B| over station-days
+#   mean_abs        mean of next-7-day |A-B| over station-days with 72 or more hours of usable |A-B|
+#                   in those 7 days (hours with a failed channel have none)
 #   diff_abs        the same minus each sensor's own mean in the "None" band,
 #                   over sensors that have days in both (within-sensor contrast)
-#   flagged_pct     share of the next 7 days' hours that are flagged
+#   flagged_pct     share of the next 7 days' hours that are flagged, failed-channel hours included
+#                   (over n_sensor_days_flag station-days, which need 72 hours of either kind)
 # All intervals are 95% CIs from sensor-clustered (ratio-estimator) variances.
 # Bands with fewer than 10 sensors are not written.
 #
@@ -25,7 +27,7 @@
 suppressPackageStartupMessages(library(data.table))
 
 args <- commandArgs(trailingOnly = TRUE)
-ROOT <- "/Users/priyanka/Downloads/PurpleAir_EPA"
+ROOT <- Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")
 panel_file <- if (length(args) >= 1) args[1] else file.path(ROOT, "exposure_window_sensitivity", "sensitivity_panel_cache.rds")
 outdir     <- if (length(args) >= 2) args[2] else file.path(ROOT, "exposure_window_sensitivity")
 memb_file  <- if (length(args) >= 3) args[3] else file.path(ROOT, "region_restriction", "station_membership_DO_NOT_SHARE.csv")
@@ -44,7 +46,7 @@ stopifnot(file.exists(panel_file))
 say("Loading ", panel_file)
 p <- readRDS(panel_file); setDT(p)
 bcol <- paste0("burden_cal_", PW); ocol <- paste0("pastobs_cal_", PW)
-need <- c("station", bcol, "fut_abs", "fut_flag_h", "fut_tot_h")
+need <- c("station", bcol, "fut_abs", "fut_flag_h", "fut_tot_h", "fut_valid_h")
 stopifnot(all(need %in% names(p)))
 p <- p[, c(need, intersect(ocol, names(p))), with = FALSE]
 setnames(p, bcol, "burden")
@@ -63,6 +65,8 @@ if (ocol %in% names(p)) p <- p[get(ocol) >= CAL_COVERAGE * PW]
 say(sprintf("Station-days: %s in panel, %s used; %s sensors", format(n0, big.mark = ","), format(nrow(p), big.mark = ","),
             format(uniqueN(p$station), big.mark = ",")))
 p[, band := cut(burden, BREAKS, labels = LABELS, right = TRUE)]
+p[, ok := fut_valid_h >= MIN_FUTURE_HOURS]        # enough hours for a mean |A-B|
+say("Station-days with enough usable |A-B| hours: ", format(p[ok == TRUE, .N], big.mark = ","))
 
 # region labels (optional; the membership file stays on this machine)
 p[, region := NA_character_]
@@ -80,18 +84,18 @@ ratio_ci <- function(num, den) {
 }
 
 one_group <- function(d, label) {
-  s <- d[, .(n = .N, sum_abs = sum(fut_abs), sum_flag = sum(fut_flag_h), sum_tot = sum(fut_tot_h), sum_burden = sum(burden)), by = .(station, band)]
-  ref <- s[band == "None", .(station, ref_mean = sum_abs / n)]
+  s <- d[, .(n = sum(ok), n_flag_days = .N, sum_abs = sum(fut_abs[ok]), sum_flag = sum(fut_flag_h), sum_tot = sum(fut_tot_h), sum_burden = sum(burden[ok])), by = .(station, band)]
+  ref <- s[band == "None" & n > 0, .(station, ref_mean = sum_abs / n)]
   s <- ref[s, on = "station"]
   s[, .(
-    n_sensor_days = sum(n), n_sensors = .N, mean_burden = sum(sum_burden) / sum(n),
-    mean_abs = ratio_ci(sum_abs, n)$est, mean_abs_lwr = ratio_ci(sum_abs, n)$lwr, mean_abs_upr = ratio_ci(sum_abs, n)$upr,
+    n_sensor_days = sum(n), n_sensors = sum(n > 0), n_sensor_days_flag = sum(n_flag_days), mean_burden = sum(sum_burden) / sum(n),
+    mean_abs = ratio_ci(sum_abs[n > 0], n[n > 0])$est, mean_abs_lwr = ratio_ci(sum_abs[n > 0], n[n > 0])$lwr, mean_abs_upr = ratio_ci(sum_abs[n > 0], n[n > 0])$upr,
     flagged_pct = 100 * ratio_ci(sum_flag, sum_tot)$est, flagged_pct_lwr = 100 * ratio_ci(sum_flag, sum_tot)$lwr,
     flagged_pct_upr = 100 * ratio_ci(sum_flag, sum_tot)$upr,
-    n_sensors_within = sum(is.finite(ref_mean)),
-    diff_abs = { k <- is.finite(ref_mean); if (sum(k) >= MIN_SENSORS) ratio_ci(sum_abs[k] - ref_mean[k] * n[k], n[k])$est else NA_real_ },
-    diff_abs_lwr = { k <- is.finite(ref_mean); if (sum(k) >= MIN_SENSORS) ratio_ci(sum_abs[k] - ref_mean[k] * n[k], n[k])$lwr else NA_real_ },
-    diff_abs_upr = { k <- is.finite(ref_mean); if (sum(k) >= MIN_SENSORS) ratio_ci(sum_abs[k] - ref_mean[k] * n[k], n[k])$upr else NA_real_ }
+    n_sensors_within = sum(is.finite(ref_mean) & n > 0),
+    diff_abs = { k <- n > 0 & is.finite(ref_mean); if (sum(k) >= MIN_SENSORS) ratio_ci(sum_abs[k] - ref_mean[k] * n[k], n[k])$est else NA_real_ },
+    diff_abs_lwr = { k <- n > 0 & is.finite(ref_mean); if (sum(k) >= MIN_SENSORS) ratio_ci(sum_abs[k] - ref_mean[k] * n[k], n[k])$lwr else NA_real_ },
+    diff_abs_upr = { k <- n > 0 & is.finite(ref_mean); if (sum(k) >= MIN_SENSORS) ratio_ci(sum_abs[k] - ref_mean[k] * n[k], n[k])$upr else NA_real_ }
   ), keyby = band][, group := label][n_sensors >= MIN_SENSORS]
 }
 

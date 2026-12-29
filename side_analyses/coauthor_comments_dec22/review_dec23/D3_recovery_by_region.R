@@ -1,0 +1,16 @@
+# D follow-up: counts by region, end-of-record state, >=180 d below thresholds, Plantower check. Inputs: 08 CSVs, pms_version/sensor_pms_flags_v2.csv + sensors.csv
+suppressPackageStartupMessages(library(data.table)); options(width=230); R0<-"/Users/priyanka/Downloads/PurpleAir_EPA/"; P<-paste0(R0,"permanent_degradation_hourly_stringent/"); O<-paste0(R0,"coauthor_comments_dec22/review_dec23/")
+s<-fread(paste0(P,"degraded_sensor_IDs_final_classes_global_region.csv"),colClasses=c(station="character"))[has_persistent_degradation==TRUE]; ep<-fread(paste0(P,"permanent_degradation_episode_summary_global_region.csv"),colClasses=c(station="character"))
+s[,cls:=fifelse(is.finite(recovery_hour),"a_recovered",fifelse(stringent_permanent==TRUE,"b_permanent","c_neither"))]
+runs<-function(m){e<-ep[metric==m][s[,.(station,on=persistent_onset_hour,mx=max_hour,N=n_hours)],on="station"]; e<-e[!is.na(start_index)&end_hour>=on][order(station,start_index)]
+ e[,`:=`(ns=shift(start_index,-1L),nh=shift(start_hour,-1L)),by=station]; e[is.na(ns),`:=`(ns=N+1L,nh=mx)]; e[,`:=`(rows=ns-end_index-1L,el=(nh-end_hour)/24)]
+ e[,.(end=max(end_index)==N[1],g180=any(el>=180&rows>0),g180r=any(el>=180&rows>=2160),last_end=max(end_hour)),by=station]}
+m<-runs("multimetric_degradation"); a<-runs("any_degradation"); setnames(m,-1,paste0("m_",names(m)[-1])); setnames(a,-1,paste0("a_",names(a)[-1])); s<-a[m[s,on="station"],on="station"]; s[is.na(m_end),m_end:=FALSE]
+tab<-function(x,l)x[,.(region=l,persistent=.N,recovered=sum(cls=="a_recovered"),permanent=sum(cls=="b_permanent"),neither=sum(cls=="c_neither"),neither_ge2_at_end=sum(cls=="c_neither"&m_end),neither_below_all_at_end=sum(cls=="c_neither"&!a_end),
+ below_all_180d_elapsed=sum(a_g180),below_all_180d_2160h=sum(a_g180r),share_ge2=sprintf("%.0f%% (%.0f-%.0f%%)",100*median(persistence_score),100*quantile(persistence_score,.25),100*quantile(persistence_score,.75)))]
+T<-rbind(tab(s,"All"),rbindlist(lapply(c("CONUS","India","Africa","SouthAmerica"),function(r)tab(s[region==r],r)))); print(T); fwrite(T,paste0(O,"D3_by_region.csv"))
+f<-fread(paste0(R0,"pms_version/sensor_pms_flags_v2.csv"),colClasses="character"); t0<-fread(paste0(R0,"pms_version/sensors.csv"),colClasses="character")
+s<-merge(s,f[,.(station=sensor_index,snap=strict_change_snapshot)],by="station"); s<-merge(s,t0[,.(station=sensor_index,f0=first_ts)],by="station")
+sec<-function(x)as.numeric(as.POSIXct(sub("T"," ",substr(x,1,19)),tz="UTC",tryFormats=c("%Y-%m-%d %H:%M:%S","%Y-%m-%d %H:%M","%Y-%m-%d"))); s[,snap_d:=NA_real_]; s[snap!="",snap_d:=(sec(snap))/86400]; s[,f_d:=sec(f0)/86400]
+pl<-function(x,h,l){n<-abs(x$snap_d-(x$f_d+x[[h]]/24))<93;k<-is.finite(x[[h]]);data.table(set=l,classified=nrow(x),with_date=sum(k),any_strict_change=sum(!is.na(x$snap_d)&k),within_92d=sum(n&k,na.rm=TRUE))}
+n<-s[cls=="c_neither"&permanent_degradation==FALSE]; Q<-rbind(pl(s[cls=="a_recovered"],"recovery_hour","16 recovered: start of recovery"),pl(s[cls=="a_recovered"],"m_last_end","16 recovered: end of last >=2-threshold run"),pl(n[m_end==FALSE],"m_last_end","896: end of last >=2-threshold run (run ended before record did)"),pl(n[a_end==FALSE],"a_last_end","896: end of last any-threshold run (ended before record did)"),pl(n,"m_last_end","896: all, last >=2-threshold run incl. still degraded")); print(Q); fwrite(Q,paste0(O,"D3_plantower.csv"))

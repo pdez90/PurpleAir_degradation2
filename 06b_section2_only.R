@@ -15,7 +15,7 @@ g2 <- grep('^say\\("Building climate dataset"\\)', sec)
 stopifnot(length(g2) == 1)
 eval(parse(text = sec[1:(g2 - 1)], keep.source = FALSE), envir = globalenv())
 # Save the global + regional rows; 06c starts from these every time it runs.
-od <- "/Users/priyanka/Downloads/PurpleAir_EPA/combined_lifecycle_highpm_degradation"
+od <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/combined_lifecycle_highpm_degradation")
 for (k in c(model_results = "high_pm_future_degradation_model_results.csv",
             empirical_summary = "high_pm_future_degradation_empirical_summary.csv",
             analysis_SAMPLE = "high_pm_future_degradation_analysis_SAMPLE.csv")) {

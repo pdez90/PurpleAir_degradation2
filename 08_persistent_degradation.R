@@ -2,13 +2,13 @@
 # 18_persistent_degradation_stringent.R
 #
 # STRINGENT persistent / permanent degradation classification.
-# This is the analysis behind the paper's 1,146 persistent / 206 permanent result.
 # NOTE: uses FLAG_REL_Q = 0.90 (sensor-specific 90th percentile of relative divergence)
 # rather than the 85th percentile used in the primary analysis (documented in SI section S10).
 # => SI section S10; Tables S10.1-S10.2.
 #
-# Extracted VERBATIM from purpleair_degradation2.Rmd (chunk #38 lines 23037-24214).
-# Code is unmodified; see REPRODUCING.md for paths and run order.
+# Extracted from purpleair_degradation2.Rmd (chunk #38 lines 23037-24214).
+# Changed Dec 2026: failed-channel hours count as flagged, and persistence needs two measures
+# high together (see fault_hours.R and classify_one_sensor).
 # ==========================================================================
 
 # ---- source chunk #38 (Rmd lines 23037-24214) ------------------------
@@ -19,7 +19,7 @@
 #
 # More stringent than prior version:
 #   - 180-day rolling windows
-#   - 180-day persistent degradation requirement
+#   - 180-day persistent degradation requirement: two or more measures high at the same time
 #   - 180-day recovery requirement
 #   - higher degradation thresholds
 #   - permanent degradation requires multi-metric evidence
@@ -36,11 +36,11 @@ suppressPackageStartupMessages({
   library(rnaturalearthdata)
 })
 
-global_rdata  <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-climate_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_koppen_timevarying.RData"
-transition_csv <- "/Users/priyanka/Downloads/PurpleAir_EPA/station_koppen_transition_summary.csv"
+global_rdata  <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+climate_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_koppen_timevarying.RData")
+transition_csv <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/station_koppen_transition_summary.csv")
 
-OUTDIR <- "/Users/priyanka/Downloads/PurpleAir_EPA/permanent_degradation_hourly_stringent"
+OUTDIR <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/permanent_degradation_hourly_stringent")
 FIGDIR <- file.path(OUTDIR, "figures")
 dir.create(OUTDIR, showWarnings = FALSE, recursive = TRUE)
 dir.create(FIGDIR, showWarnings = FALSE, recursive = TRUE)
@@ -97,6 +97,8 @@ find_col <- function(nms, candidates) {
   if (length(hit) == 0L) return(NA_character_)
   hit[1]
 }
+
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
 
 load_outdoor_object <- function(infile) {
   e <- new.env(parent = emptyenv())
@@ -329,6 +331,22 @@ make_hourly_degradation_dt <- function(infile, require_climate = FALSE, label = 
 
   dt <- dt[, ..keep]
 
+  # Hours with one failed channel count as flagged and in relative divergence (fault_hours.R).
+  # |A-B|, PM2.5 and the GEOS-CF difference stay NA for them, and the flag threshold above comes
+  # from the valid hours only.
+  id_vars <- c("station", "region", "climate_zone", "climate_desc", "climate_label")
+  first <- dt[, .(first_ts = min(ts)), by = id_vars]
+  fr <- fault_rows(first)
+  if (nrow(fr) > 0L) {
+    setnames(fr, c("op_hours", "fault_rel"), c("hour", "rel_ab"))
+    fr[, `:=`(flagged = 1L, first_ts = NULL)]
+    say("Hours with one failed channel added: ", format(nrow(fr), big.mark = ","))
+    dt <- rbindlist(list(dt, fr), use.names = TRUE, fill = TRUE)
+  }
+  rm(fr, first)
+  gc()
+  setorder(dt, station, hour)
+
   say("Hourly rows retained: ", format(nrow(dt), big.mark = ","))
   say("Stations retained: ", format(uniqueN(dt$station), big.mark = ","))
 
@@ -351,9 +369,10 @@ add_rolling_metrics <- function(dt) {
     cn <- paste0("cum_highpm_", thr)
     en <- paste0("cum_excesspm_", thr)
 
-    dt[, (nm) := as.integer(pm_cf1 > thr)]
+    # PM2.5 is unknown (NA) in failed-channel hours: they add no exposure
+    dt[, (nm) := fcoalesce(as.integer(pm_cf1 > thr), 0L)]
     dt[, (cn) := cumsum(get(nm)), by = station]
-    dt[, (en) := cumsum(pmax(pm_cf1 - thr, 0)), by = station]
+    dt[, (en) := cumsum(fcoalesce(pmax(pm_cf1 - thr, 0), 0)), by = station]
   }
 
   dt[]
@@ -455,21 +474,11 @@ classify_one_sensor <- function(d) {
     as.integer(persistent_rel) +
     as.integer(persistent_abs)
 
-  has_persistent <- persistent_multi || n_persistent_metrics >= MIN_METRICS_FOR_PERMANENT
-
-  onset_candidates <- c(
-    persistent_flag_ep$start_hour[1],
-    persistent_rel_ep$start_hour[1],
-    persistent_abs_ep$start_hour[1],
-    persistent_multi_ep$start_hour[1]
-  )
-  onset_candidates <- onset_candidates[is.finite(onset_candidates)]
-
-  onset_hour <- if (has_persistent && length(onset_candidates) > 0L) {
-    min(onset_candidates)
-  } else {
-    NA_real_
-  }
+  # Persistent degradation: at least two measures at or above their thresholds AT THE SAME TIME for
+  # PERSIST_DAYS in a row. Onset is the start of the first such episode. [Dec 2026: until then two
+  # measures could qualify at different times, and onset was the first episode of any one measure.]
+  has_persistent <- persistent_multi
+  onset_hour <- if (has_persistent) persistent_multi_ep$start_hour[1] else NA_real_
 
   permanent <- FALSE
   recovery_hour <- NA_real_
@@ -487,12 +496,8 @@ classify_one_sensor <- function(d) {
     rec_ep <- episode_summary(recovered_vec, future$hour, st, "stringent_recovery")
     rec_ep <- rec_ep[duration_hours >= RECOVERY_HOURS]
 
-    persistence_score <- mean(
-      (future$roll_flag_rate >= DEGRADED_FLAG_RATE) +
-        (future$roll_rel_ab >= DEGRADED_REL_AB) +
-        (future$roll_abs_ab >= DEGRADED_ABS_AB) >= MIN_METRICS_FOR_PERMANENT,
-      na.rm = TRUE
-    )
+    # share of hours from onset on with at least two measures at or above their thresholds
+    persistence_score <- mean(degraded_multimetric[d$hour >= onset_hour])
 
     if (nrow(rec_ep) > 0L) {
       recovery_hour <- rec_ep$start_hour[1]
@@ -532,7 +537,7 @@ classify_one_sensor <- function(d) {
     mean_pa_geos_abs = mean(d$pa_geos_abs, na.rm = TRUE),
     max_roll_flag_rate = max(d$roll_flag_rate, na.rm = TRUE),
     max_roll_rel_ab = max(d$roll_rel_ab, na.rm = TRUE),
-    max_roll_abs_ab = max(d$roll_abs_ab, na.rm = TRUE),
+    max_roll_abs_ab = if (all(is.na(d$roll_abs_ab))) NA_real_ else max(d$roll_abs_ab, na.rm = TRUE),
     has_persistent_degradation = has_persistent,
     permanent_degradation = permanent,
     persistent_onset_hour = onset_hour,
@@ -830,7 +835,6 @@ make_trajectory_classes <- function(sensor_summary, changepoints, state_summary,
 
   x[, stringent_permanent :=
       permanent_degradation == TRUE &
-      n_persistent_metrics >= MIN_METRICS_FOR_PERMANENT &
       persistence_score >= MIN_PERSISTENCE_SCORE]
 
   x[, stringent_permanent_with_changepoint :=
@@ -844,17 +848,24 @@ make_trajectory_classes <- function(sensor_summary, changepoints, state_summary,
       stringent_permanent == TRUE,
       "Stringent permanently degraded",
       fifelse(
-        has_persistent_degradation == TRUE & !permanent_degradation,
-        "Persistent but recovered",
+        # met the recovery rule: all three rolling measures at or below the recovery
+        # thresholds for RECOVERY_DAYS after onset (recovery_hour from classify step)
+        has_persistent_degradation == TRUE & is.finite(recovery_hour),
+        "Persistent, recovered",
         fifelse(
-          hmm_like_permanent_degraded == TRUE,
-          "HMM-like final degraded",
+          # neither recovered nor permanently degraded
+          has_persistent_degradation == TRUE,
+          "Persistent, intermittently degraded",
           fifelse(
-            max_roll_flag_rate >= DEGRADED_FLAG_RATE |
-              max_roll_rel_ab >= DEGRADED_REL_AB |
-              max_roll_abs_ab >= DEGRADED_ABS_AB,
-            "Intermittently noisy/degraded",
-            "No strong degradation evidence"
+            hmm_like_permanent_degraded == TRUE,
+            "HMM-like final degraded",
+            fifelse(
+              max_roll_flag_rate >= DEGRADED_FLAG_RATE |
+                max_roll_rel_ab >= DEGRADED_REL_AB |
+                max_roll_abs_ab >= DEGRADED_ABS_AB,
+              "Intermittently noisy/degraded",
+              "No strong degradation evidence"
+            )
           )
         )
       )
@@ -867,23 +878,34 @@ make_trajectory_classes <- function(sensor_summary, changepoints, state_summary,
 
 make_recovery_table <- function(sensor_summary, label) {
 
-  rec <- sensor_summary[
-    has_persistent_degradation == TRUE,
-    .(
+  # Three outcomes that add up to n_persistent:
+  #   recovered     met the recovery rule (recovery_hour is set when all three rolling measures
+  #                 stay at or below the recovery thresholds for RECOVERY_DAYS after onset)
+  #   permanent     stringent permanent degradation (same rule as make_trajectory_classes)
+  #   intermittent  neither of the two
+  p <- sensor_summary[has_persistent_degradation == TRUE]
+  p[, is_recovered := is.finite(recovery_hour)]
+  p[, is_permanent := !is_recovered & (
+    permanent_degradation == TRUE &
+      persistence_score >= MIN_PERSISTENCE_SCORE
+  ) %in% TRUE]
+
+  count_outcomes <- function(d) {
+    d[, .(
       n_persistent = .N,
-      n_stringent_permanent = sum(
-        permanent_degradation == TRUE &
-          n_persistent_metrics >= MIN_METRICS_FOR_PERMANENT &
-          persistence_score >= MIN_PERSISTENCE_SCORE,
-        na.rm = TRUE
-      ),
-      n_recovered = sum(!permanent_degradation, na.rm = TRUE),
-      recovery_probability = mean(!permanent_degradation, na.rm = TRUE),
+      n_recovered = sum(is_recovered),
+      n_intermittent = sum(!is_recovered & !is_permanent),
+      n_stringent_permanent = sum(is_permanent),
+      share_recovered = mean(is_recovered),
+      share_intermittent = mean(!is_recovered & !is_permanent),
+      share_permanent = mean(is_permanent),
       median_onset_year = median(persistent_onset_year, na.rm = TRUE),
       median_effective_lifetime_year = median(effective_lifetime_year, na.rm = TRUE)
-    ),
-    by = region
-  ]
+    ), by = region]
+  }
+
+  # one row per region, then "Global" for all regions together
+  rec <- rbind(count_outcomes(p), count_outcomes(copy(p)[, region := "Global"]))
 
   fwrite(rec, file.path(OUTDIR, paste0("recovery_summary_by_region_", label, ".csv")))
   rec[]

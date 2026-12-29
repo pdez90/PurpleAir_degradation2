@@ -6,13 +6,13 @@ Raw cf_1 (uncorrected),3-4,143,9.3334,6.2872,8.4336,21.779,67.363
 Raw cf_1 (uncorrected),4-5,100,8.2754,4.3101,6.3928,15.623,52.083
 Raw cf_1 (uncorrected),5+,68,9.4106,3.2717,6.4961,15.525,34.766
 Raw cf_1 (uncorrected),All,771,8.8968,4.7941,7.1184,17.248,53.885
-"EPA national correction (Barkjohn 2021), fixed",0-1,738,8.1939,0.0061316,2.8799,6.3797,0.074832
-"EPA national correction (Barkjohn 2021), fixed",1-2,296,9.1765,-0.024392,3.2091,8.0945,-0.26581
-"EPA national correction (Barkjohn 2021), fixed",2-3,203,9.5928,-0.0063441,3.4057,7.3988,-0.066134
-"EPA national correction (Barkjohn 2021), fixed",3-4,143,9.3334,0.53999,3.7043,8.965,5.7856
-"EPA national correction (Barkjohn 2021), fixed",4-5,100,8.2754,-0.088579,3.2101,7.3231,-1.0704
-"EPA national correction (Barkjohn 2021), fixed",5+,68,9.4106,-1.041,3.7612,8.3458,-11.062
-"EPA national correction (Barkjohn 2021), fixed",All,771,8.8968,-0.058294,3.2444,7.5431,-0.65522
+"US-wide equation only (Barkjohn 2021), fixed",0-1,738,8.1939,0.0061316,2.8799,6.3797,0.074832
+"US-wide equation only (Barkjohn 2021), fixed",1-2,296,9.1765,-0.024392,3.2091,8.0945,-0.26581
+"US-wide equation only (Barkjohn 2021), fixed",2-3,203,9.5928,-0.0063441,3.4057,7.3988,-0.066134
+"US-wide equation only (Barkjohn 2021), fixed",3-4,143,9.3334,0.53999,3.7043,8.965,5.7856
+"US-wide equation only (Barkjohn 2021), fixed",4-5,100,8.2754,-0.088579,3.2101,7.3231,-1.0704
+"US-wide equation only (Barkjohn 2021), fixed",5+,68,9.4106,-1.041,3.7612,8.3458,-11.062
+"US-wide equation only (Barkjohn 2021), fixed",All,771,8.8968,-0.058294,3.2444,7.5431,-0.65522
 "Static calibration, all ages (CV)",0-1,738,8.1939,0.23199,2.6283,5.8124,2.8313
 "Static calibration, all ages (CV)",1-2,296,9.1765,-0.058858,2.9478,8.1395,-0.6414
 "Static calibration, all ages (CV)",2-3,203,9.5928,-0.1489,3.1482,6.5128,-1.5522

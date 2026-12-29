@@ -35,16 +35,16 @@
 # CLEAN OLD OUTPUTS BEFORE REBUILD
 # ============================================================
 
-base_dir <- "/Users/priyanka/Downloads/PurpleAir_EPA/GCS_exports"
+base_dir <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/GCS_exports")
 
 dirs_to_remove <- c(
   file.path(base_dir, "PARQUET", "gee_hourly_ds"),
-  "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_gee_hourly_UTC_ds",
-  "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_joined_month_rds"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_gee_hourly_UTC_ds"),
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_joined_month_rds")
 )
 
 files_to_remove <- c(
-  "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_all_joined.rds"
+  paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_all_joined.rds")
 )
 
 say <- function(...) cat(sprintf(...), "\n")
@@ -71,8 +71,8 @@ for (p in files_to_remove) {
 
 # recreate empty output dirs so the next chunk writes cleanly
 dir.create(file.path(base_dir, "PARQUET", "gee_hourly_ds"), recursive = TRUE, showWarnings = FALSE)
-dir.create("/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_gee_hourly_UTC_ds", recursive = TRUE, showWarnings = FALSE)
-dir.create("/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_joined_month_rds", recursive = TRUE, showWarnings = FALSE)
+dir.create(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_gee_hourly_UTC_ds"), recursive = TRUE, showWarnings = FALSE)
+dir.create(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_joined_month_rds"), recursive = TRUE, showWarnings = FALSE)
 
 say("Cleanup complete.")
 
@@ -88,7 +88,7 @@ suppressPackageStartupMessages({
 # ----------------------------
 # PATHS
 # ----------------------------
-base_dir     <- "/Users/priyanka/Downloads/PurpleAir_EPA/GCS_exports"
+base_dir     <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/GCS_exports")
 era_csv_dir  <- file.path(base_dir, "ERA")
 pm_csv_dir   <- file.path(base_dir, "PM")
 
@@ -97,11 +97,11 @@ era_parq_dir <- file.path(parq_root, "ERA_PARQUET")
 pm_parq_dir  <- file.path(parq_root, "PM_PARQUET")
 gee_hourly_parq <- file.path(parq_root, "gee_hourly_ds")
 
-outdoor_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_all_outdoor.RData"
-out_dir   <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_with_gee_hourly_UTC_ds"
-out_store <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_joined_month_rds"
+outdoor_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_all_outdoor.RData")
+out_dir   <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_with_gee_hourly_UTC_ds")
+out_store <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_joined_month_rds")
 
-tmp_dir <- "/Users/priyanka/Downloads/PurpleAir_EPA/duckdb_tmp"
+tmp_dir <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/duckdb_tmp")
 db_path_merge <- file.path(base_dir, "gee_merge.duckdb")
 db_path_join  <- file.path(base_dir, "join_outdoor_gee.duckdb")
 

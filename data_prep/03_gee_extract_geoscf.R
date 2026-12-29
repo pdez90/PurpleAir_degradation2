@@ -28,7 +28,7 @@ ee_Initialize(project = "YOUR-GEE-PROJECT-ID", gcs = TRUE)
 # -----------------------------
 # 1) Load + prep points (KEEP LON/LAT AS PROPERTIES)
 # -----------------------------
-load("/Users/priyanka/Downloads/PurpleAir_EPA/annual_data_all_outdoor_sensorlocations.RData")
+load(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/annual_data_all_outdoor_sensorlocations.RData"))
 colnames(outdoor) <- c("longitude", "latitude", "station")
 
 outdoor <- outdoor %>%
@@ -227,7 +227,7 @@ gcs_prefix <- paste0(run_tag, "/")
 # gcs_auth()   # or gcs_auth("path/to/your-service-account.json")
 
 # Local dirs you already use
-base_dir     <- "/Users/priyanka/Downloads/PurpleAir_EPA/GCS_exports"
+base_dir     <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/GCS_exports")
 era_csv_dir  <- file.path(base_dir, "ERA")
 pm_csv_dir   <- file.path(base_dir, "PM")
 dir.create(era_csv_dir, recursive = TRUE, showWarnings = FALSE)

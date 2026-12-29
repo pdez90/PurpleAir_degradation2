@@ -73,8 +73,8 @@ Step 06 now runs as three processes (06a, 06b, 06c) in `run_pipeline.sh`.
 
 ## Spatial autocorrelation, robust version (2 Dec 2026)
 
-`sensitivity/S13_spatial_autocorrelation.py` (Python, needs numpy and scipy) reruns the
+`sensitivity/S13_spatial_autocorrelation.R` (base R) reruns the
 spatial check of step 07 on all sensors with at least one year of record, using rank-based
 slopes and great-circle neighbours. It writes aggregated results to
 `spatial_autocorrelation_robust/`. Run it after steps 07 and 08:
-`python3 sensitivity/S13_spatial_autocorrelation.py`.
+`Rscript sensitivity/S13_spatial_autocorrelation.R`.

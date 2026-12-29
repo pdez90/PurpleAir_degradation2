@@ -35,7 +35,7 @@
 suppressPackageStartupMessages({ library(data.table); library(sf) })
 
 args <- commandArgs(trailingOnly = TRUE)
-ROOT <- if (length(args) >= 1) args[1] else "/Users/priyanka/Downloads/PurpleAir_EPA"
+ROOT <- if (length(args) >= 1) args[1] else Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")
 APPLY <- identical(Sys.getenv("APPLY_REGION_FILTER"), "1")
 outdir <- file.path(ROOT, "region_restriction"); dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 say <- function(...) cat(sprintf("[%s] ", format(Sys.time(), "%H:%M:%S")), paste0(..., collapse = ""), "\n")

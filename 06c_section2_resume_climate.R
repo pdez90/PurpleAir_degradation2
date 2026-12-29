@@ -16,10 +16,10 @@ g2 <- grep('^say\\("Building climate dataset"\\)', sec)
 stopifnot(length(g1) == 1, length(g2) == 1, g2 > g1)
 keep <- setdiff(seq_along(sec), c(d1:(d1 + 2), g1:(g2 - 1)))
 sec <- sec[keep]
-stopifnot(file.exists("/Users/priyanka/Downloads/PurpleAir_EPA/combined_lifecycle_highpm_degradation/high_pm_future_degradation_model_results.csv"))
+stopifnot(file.exists(paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/combined_lifecycle_highpm_degradation/high_pm_future_degradation_model_results.csv")))
 # Start from the saved global + regional rows every time, so that running this file again
 # after an interruption cannot append the climate rows twice.
-od <- "/Users/priyanka/Downloads/PurpleAir_EPA/combined_lifecycle_highpm_degradation"
+od <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/combined_lifecycle_highpm_degradation")
 bk <- c(model_results = "high_pm_future_degradation_model_results.csv",
         empirical_summary = "high_pm_future_degradation_empirical_summary.csv")
 smp <- file.path(od, "_backup_global_region_analysis_SAMPLE.csv")          # [Dec 2026] optional

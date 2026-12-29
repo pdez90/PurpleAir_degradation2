@@ -42,8 +42,10 @@ suppressPackageStartupMessages({
   library(officer)
 })
 
-global_rdata <- "/Users/priyanka/Downloads/PurpleAir_EPA/outdoor_final.RData"
-outdir <- "/Users/priyanka/Downloads/PurpleAir_EPA/exposure_window_sensitivity"
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
+
+global_rdata <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/outdoor_final.RData")
+outdir <- paste0(Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA"), "/exposure_window_sensitivity")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 
 PM_MAX <- 1500
@@ -67,8 +69,10 @@ say <- function(...) {
 # ------------------------------------------------------------
 # 0) PANEL CACHE: skip the expensive build on reruns
 # ------------------------------------------------------------
+source("cache_provenance.R")
+cache_key <- cache_signature(c(global_rdata, FAULT_FILE), c("sensitivity/S06_exposure_windows.R", "fault_hours.R"))
 cache_file <- file.path(outdir, "sensitivity_panel_cache.rds")
-if (file.exists(cache_file)) {
+if (cache_matches(cache_file, cache_key)) {
   say("Loading cached panel: ", cache_file)
   panel <- readRDS(cache_file)
   SKIP_BUILD <- TRUE
@@ -98,6 +102,7 @@ dt <- dt[is.finite(cf1_a) & is.finite(cf1_b) &
 setorder(dt, station, ts)
 dt[, first_ts := ts[1L], by = station]
 dt[, op_hours := as.numeric(difftime(ts, first_ts, units = "hours"))]
+first <- dt[, .(first_ts = first_ts[1L]), by = station]
 dt <- dt[op_hours >= DROP_FIRST_DAYS * 24]
 dt[, pm := (cf1_a + cf1_b) / 2]
 dt[, absdiff := abs(cf1_a - cf1_b)]
@@ -123,6 +128,14 @@ daily <- dt[, .(
   age_days = min(op_hours) / 24
 ), by = .(station, date)]
 rm(dt); gc()
+
+# hours with one failed channel count as flagged (fault_hours.R); n_hours = hours with a known flag
+fr <- fault_rows(first)
+fr[, date := as.Date(ts)]
+daily <- add_fault_counts(daily, fr[op_hours >= DROP_FIRST_DAYS * 24], c("station", "date"), n = "n_hours", flagged = "n_flag")
+daily[, n_valid := n_hours]                       # hours with a usable |A-B|
+daily[, n_hours := n_tot][, c("n_tot", "n_fault") := NULL]
+rm(fr, first); gc()
 
 say("Expanding to calendar grid")
 grid <- daily[, .(date = as.Date(
@@ -155,26 +168,30 @@ for (pw in WINDOWS) {
 daily[, fut_abs := shift(frollmean(absdiff_day, FUTURE_WINDOW, align = "left", na.rm = TRUE), -1L), by = station]
 daily[, fut_flag_h := shift(frollsum(n_flag, FUTURE_WINDOW, align = "left", na.rm = TRUE), -1L), by = station]
 daily[, fut_tot_h := shift(frollsum(n_hours, FUTURE_WINDOW, align = "left", na.rm = TRUE), -1L), by = station]
+daily[, fut_valid_h := shift(frollsum(n_valid, FUTURE_WINDOW, align = "left", na.rm = TRUE), -1L), by = station]
 daily[, prev_flag := shift(n_flag, 1L), by = station]
 daily[, prev_n := shift(n_hours, 1L), by = station]
 
 # ROW: collapse to observed rows and roll there (mirrors the op-bin rows)
-obsd <- daily[obs == 1L]
+obsd <- daily[!is.na(n_hours)]   # days with any hour whose flag is known, as in script 06
 setorder(obsd, station, date)
 for (pw in WINDOWS) {
   obsd[, paste0("burden_row_", pw) :=
          shift(frollsum(excess, pw, align = "right", na.rm = TRUE), 1L), by = station]
   obsd[, paste0("spike_row_", pw) := {
-    s <- shift(frollapply_safe(pm_day, pw, max, na.rm = TRUE, align = "right"), 1L)
+    s <- shift(frollapply_safe(pm_day, pw,
+          function(z) if (all(is.na(z))) NA_real_ else max(z, na.rm = TRUE), align = "right"), 1L)
     pmax(s - THR, 0) }, by = station]
 }
-obsd[, fut_abs_row := shift(frollmean(absdiff_day, FUTURE_WINDOW, align = "left"), -1L), by = station]
+obsd[, fut_abs_row := shift(frollmean(absdiff_day, FUTURE_WINDOW, align = "left", na.rm = TRUE), -1L), by = station]
 obsd[, fut_flag_h_row := shift(frollsum(n_flag, FUTURE_WINDOW, align = "left"), -1L), by = station]
 obsd[, fut_tot_h_row := shift(frollsum(n_hours, FUTURE_WINDOW, align = "left"), -1L), by = station]
+obsd[, fut_valid_h_row := shift(frollsum(n_valid, FUTURE_WINDOW, align = "left"), -1L), by = station]
 
-panel <- obsd  # every model row is an observed station-day
+panel <- obsd[obs == 1L]  # every model row is a station-day with a PM2.5 value
 rm(daily, grid); gc()
 saveRDS(panel, file.path(outdir, "sensitivity_panel_cache.rds"))
+  write_cache_signature(cache_file, cache_key)
 say("Panel cached to sensitivity_panel_cache.rds")
 
 }  # end !SKIP_BUILD
@@ -186,7 +203,7 @@ panel[, off_prev := qlogis(p_prev)]
 # 4) MODELS: 2 window defs x 2 exclusion rules x 3 windows x 3 outcomes
 # ------------------------------------------------------------
 fit_cell <- function(dd, burden_col, spike_col, fut_abs_col, fut_flag_col,
-                     fut_tot_col, windows_lab, excl_lab, pw) {
+                     fut_tot_col, fut_valid_col, windows_lab, excl_lab, pw) {
   dd <- dd[is.finite(get(burden_col)) & is.finite(get(spike_col)) &
              is.finite(get(fut_abs_col)) & is.finite(get(fut_tot_col)) &
              get(fut_tot_col) >= MIN_FUTURE_HOURS &
@@ -198,32 +215,36 @@ fit_cell <- function(dd, burden_col, spike_col, fut_abs_col, fut_flag_col,
   dd[, s10 := get(spike_col) / 10]
 
   out <- list()
+  # The |A-B| model needs 72 hours with a usable |A-B|. Hours with a failed channel have none, so they count
+  # toward the 72 hours of the flagged-hours model below but not here. [Dec 2026]
   m1 <- tryCatch(feols(
     as.formula(paste0(fut_abs_col,
       " ~ b100 + s10 + ns(pm_day,3) + ns(pm_sd_day,3) + ns(age_days,3) | station")),
-    data = dd, cluster = ~station), error = function(e) NULL)
+    data = dd[get(fut_valid_col) >= MIN_FUTURE_HOURS], cluster = ~station), error = function(e) NULL)
   if (!is.null(m1)) {
     ct <- coeftable(m1)
     out[["abs"]] <- data.table(outcome = "Future |A-B|",
-      est = ct["b100","Estimate"], se = ct["b100","Std. Error"], n = m1$nobs)
+      est = ct["b100","Estimate"], se = ct["b100","Std. Error"], n = m1$nobs,
+      n_sensors = uniqueN(dd[get(fut_valid_col) >= MIN_FUTURE_HOURS]$station))
   }
+  # Previous-day flagged logit is an ordinary covariate (free coefficient), not an offset, as in script 06.
   # fixest::feglm does not accept cbind() outcomes: use proportion + weights
   dd[, flag_prop := get(fut_flag_col) / pmax(get(fut_tot_col), 1)]
   dd[, flag_wt := pmax(get(fut_tot_col), 1)]
   m2 <- tryCatch(feglm(
     flag_prop ~ b100 + s10 + ns(pm_day,3) + ns(pm_sd_day,3) +
-      ns(age_days,3) | station,
-    data = dd, family = binomial(), weights = ~flag_wt, offset = ~off_prev,
+      ns(age_days,3) + off_prev | station,
+    data = dd, family = binomial(), weights = ~flag_wt,
     cluster = ~station), error = function(e) NULL)
   if (!is.null(m2)) {
     ct <- coeftable(m2)
     out[["flag"]] <- data.table(outcome = "Future flagged (log-odds)",
-      est = ct["b100","Estimate"], se = ct["b100","Std. Error"], n = m2$nobs)
+      est = ct["b100","Estimate"], se = ct["b100","Std. Error"], n = m2$nobs,
+      n_sensors = uniqueN(dd$station))
   }
   res <- rbindlist(out)
   if (nrow(res)) res[, `:=`(windows = windows_lab, exclusion = excl_lab,
-                            past_window_days = pw,
-                            n_sensors = uniqueN(dd$station))]
+                            past_window_days = pw)]
   res
 }
 
@@ -233,12 +254,12 @@ for (pw in WINDOWS) {
   for (excl in c("drop all-flagged (paper)", "keep all rows")) {
     results[[length(results)+1]] <- fit_cell(panel,
       paste0("burden_row_", pw), paste0("spike_row_", pw),
-      "fut_abs_row", "fut_flag_h_row", "fut_tot_h_row",
+      "fut_abs_row", "fut_flag_h_row", "fut_tot_h_row", "fut_valid_h_row",
       "Reported-day rows (paper)", excl, pw)
     dd_cal <- panel[get(paste0("pastobs_cal_", pw)) >= ceiling(CAL_COVERAGE * pw)]
     results[[length(results)+1]] <- fit_cell(dd_cal,
       paste0("burden_cal_", pw), paste0("spike_cal_", pw),
-      "fut_abs", "fut_flag_h", "fut_tot_h",
+      "fut_abs", "fut_flag_h", "fut_tot_h", "fut_valid_h",
       "Calendar days (>=70% coverage)", excl, pw)
   }
 }

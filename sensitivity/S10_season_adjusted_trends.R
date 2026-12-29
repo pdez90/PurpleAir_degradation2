@@ -33,11 +33,13 @@
 suppressPackageStartupMessages({ library(data.table); library(ggplot2) })
 
 args <- commandArgs(trailingOnly = TRUE)
-ROOT <- "/Users/priyanka/Downloads/PurpleAir_EPA"
+ROOT <- Sys.getenv("PA_ROOT", "/Users/priyanka/Downloads/PurpleAir_EPA")
 global_rdata <- if (length(args) >= 1) args[1] else file.path(ROOT, "outdoor_final.RData")
 change_file  <- if (length(args) >= 2) args[2] else file.path(ROOT, "station_koppen_transition_summary.csv")
 outdir       <- if (length(args) >= 3) args[3] else file.path(ROOT, "season_adjusted_trends")
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
+
+source("fault_hours.R")   # hours with one failed channel and the last report [Dec 2026]
 
 BIN_W <- 24L; PM_MAX <- 1500; AGE_BIN_DAYS <- 30.4375
 MIN_SENS_BIN <- c(Global = 25L, Region = 10L, Climate = 10L, RegionClimate = 10L)
@@ -55,8 +57,10 @@ METRIC_LAB <- c(abs = "|A-B| (ug/m3)", pct = "Relative channel divergence", flag
 # ------------------------------------------------------------
 # 1) LOAD ONCE, BUILD STATION x 24-h AGE-BIN SUMMARIES PER METRIC
 # ------------------------------------------------------------
+source("cache_provenance.R")
+cache_key <- cache_signature(c(global_rdata, change_file, FAULT_FILE), c("sensitivity/S10_season_adjusted_trends.R", "fault_hours.R"))
 cache_file <- file.path(outdir, "station_bin_cache_DO_NOT_SHARE.rds")   # sensor-level; stays on the analysis machine
-if (file.exists(cache_file) && !identical(Sys.getenv("S10_REBUILD"), "1")) {
+if (cache_matches(cache_file, cache_key) && !identical(Sys.getenv("S10_REBUILD"), "1")) {
   say("Using cached station-bin summaries: ", cache_file, "  (set S10_REBUILD=1 to rebuild)")
   SB <- readRDS(cache_file)
 } else {
@@ -97,7 +101,22 @@ if (file.exists(cache_file) && !identical(Sys.getenv("S10_REBUILD"), "1")) {
   SB$abs  <- bins_from(d, quote(absd))
   SB$pct  <- bins_from(d, quote(pctd))
   SB$flag <- bins_from(d, quote(flagged), flag = TRUE)
-  rm(d, thr); gc()
+  # hours with one failed channel count as flagged and in relative divergence (fault_hours.R).
+  # In these two tables n_obs becomes valid plus failed-channel hours.
+  fr <- fault_rows(d[, .(first_ts = min(ts)), by = .(station, region)]); setorder(fr, station, ts)
+  fr[, op_bin := floor(op_hours / BIN_W) * BIN_W]
+  n_pct <- d[, .(n_pct = sum(is.finite(pctd))), by = .(station, op_bin)]
+  fmonth <- fr[, .(m = month(ts[1L])), by = .(station, op_bin)]
+  with_faults <- function(s, ...) {
+    s <- add_fault_counts(s, fr, c("station", "region", "op_bin"), flagged = "n_flag", ...)
+    s[fmonth, cal_month := fcoalesce(cal_month, i.m), on = c("station", "op_bin")]
+    s[, n_obs := n_tot][, c("n_tot", "n_fault") := NULL][]
+  }
+  SB$flag <- with_faults(SB$flag)
+  SB$flag[, y := n_flag / n_obs]
+  SB$pct <- n_pct[SB$pct, on = c("station", "op_bin")][, n_flag := 0L]
+  SB$pct <- with_faults(SB$pct, rel = "y", n_rel = "n_pct")[, c("n_flag", "n_pct") := NULL][]
+  rm(d, thr, fr, n_pct, fmonth); gc()
 
   ref_metric <- function(pa_expr, ref_col, nm) {
     say("Reference metric: ", nm, " (as in script 04)")
@@ -111,6 +130,7 @@ if (file.exists(cache_file) && !identical(Sys.getenv("S10_REBUILD"), "1")) {
   rm(dt); gc()
 
   saveRDS(SB, cache_file)
+  write_cache_signature(cache_file, cache_key)
 }
 
 # climate zone per sensor (single-zone sensors only)

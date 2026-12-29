@@ -40,7 +40,9 @@ notebook as run.
 
 ## Deliberate departures from the notebook
 
-Three changes were made *after* extraction, each recorded in the git history:
+The following were the first departures after extraction. Later revisions include region restriction, flag rules, EPA correction, failed-channel/dropout handling, persistence logic and reproducibility safeguards. See the git history; the current scripts are no longer verbatim notebook extracts. The archival checksum below identifies only the original extraction source.
+
+Initial changes:
 
 1. **Removed an unsafe dataset-rebuild fallback** from `sensitivity/S01`–`S04`.
    The fallback reconstructed `outdoor_final.RData` if it was absent, but applied
