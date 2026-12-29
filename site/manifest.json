@@ -1538,7 +1538,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "1a52f1d50d22b5c086749af6321196e4"
+      "checksum": "c860dc45938ec1fc1c866d7ff179987f"
     },
     "build_site_data.py": {
       "checksum": "c630193fd3db06e360891dcb673d3626"
@@ -1568,7 +1568,7 @@
       "checksum": "1cc979c864c3c60567dbd4a1f074bf42"
     },
     "data/data_dictionary.csv": {
-      "checksum": "79cd4cb23a6cd71e4f3216610db5fbbd"
+      "checksum": "d711385dc36cab53b7ea3a41308c055e"
     },
     "data/degraded_sensors_by_cell.csv": {
       "checksum": "0458635971c1b2a67ed19a53f304e7a9"
@@ -1590,9 +1590,6 @@
     },
     "data/map_cells_1deg.csv": {
       "checksum": "46042b87120118abf744c20606fcb409"
-    },
-    "data/permanently_degraded_sensors.csv": {
-      "checksum": "04ca8e7b766ca6b855d2d9ab0f3f1274"
     },
     "data/recovery.csv": {
       "checksum": "e0e90823d536b48897b45db967eff4b2"
@@ -1628,7 +1625,7 @@
       "checksum": "8b7856ebe14bc8e5e750bfd547b86949"
     },
     "data/table_descriptions.csv": {
-      "checksum": "b895a8cc79df459506e14cff27144eca"
+      "checksum": "564429081e0fda91f4df0d0351faa1c5"
     },
     "data/time_to_flagged_rate.csv": {
       "checksum": "0ea333a89910043ef77cde96328754bb"
